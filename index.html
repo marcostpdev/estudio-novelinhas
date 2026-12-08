@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estúdio de Novelinhas</title>
+<meta name="description" content="Estúdio de Novelinhas — crie roteiros, cenas e prompts para novelinhas, direto no navegador.">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222c; --line:#2a2f3c;
+    --text:#e8eaf0; --muted:#9aa3b5; --accent:#e8b34b; --accent2:#3f7fbf;
+    --ok:#3fae6a; --warn:#e0a23c; --bad:#d95f5f; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  header .logo{font-size:20px}
+  header h1{font-size:18px;margin:0}
+  header .sub{color:var(--muted);font-size:12px}
+  header .spacer{flex:1}
+  .layout{display:grid;grid-template-columns:290px 1fr;gap:0;min-height:calc(100vh - 57px)}
+  aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow-y:auto}
+  main{padding:18px;overflow-y:auto}
+  h2{font-size:16px;margin:0 0 10px}
+  h3{font-size:14px;margin:16px 0 8px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px}
+  textarea{min-height:74px;resize:vertical}
+  button{background:var(--accent);color:#1a1405;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:14px}
+  button:hover{filter:brightness(1.08)}
+  button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+  button.blue{background:var(--accent2);color:#fff}
+  button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+  button.small{padding:5px 10px;font-size:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .proj{padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;background:var(--panel2)}
+  .proj.active{border-color:var(--accent)}
+  .proj b{display:block;font-size:14px}
+  .proj span{color:var(--muted);font-size:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{background:var(--panel2);color:var(--muted);border:1px solid var(--line);font-weight:500}
+  .tabs button.active{background:var(--accent);color:#1a1405;font-weight:700}
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .badge.score{color:var(--accent);border-color:var(--accent)}
+  .badge.ok{color:var(--ok);border-color:var(--ok)}
+  .badge.warn{color:var(--warn);border-color:var(--warn)}
+  .badge.bad{color:var(--bad);border-color:var(--bad)}
+  .muted{color:var(--muted);font-size:13px}
+  .scene{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--panel2)}
+  .scene h4{margin:0 0 6px;font-size:14px}
+  .prompt{white-space:pre-wrap;background:#0c0e12;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;line-height:1.5;color:#cfd6e4}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .empty{color:var(--muted);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:var(--radius)}
+  .scene.done{border-color:var(--ok)}
+  .note{border:1px solid var(--warn);border-radius:8px;padding:10px 12px;background:var(--panel2);font-size:13px;margin-bottom:12px}
+  input[type="password"]{letter-spacing:1px}
+  .toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:99}
+  @media(max-width:820px){ .layout{grid-template-columns:1fr} aside{border-right:0;border-bottom:1px solid var(--line)} .grid2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎬</div>
+  <div>
+    <h1>Estúdio de Novelinhas</h1>
+    <div class="sub">Versão portátil v2 — seus projetos ficam salvos neste navegador</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="sec small" id="btnExportAll" title="Baixar todos os projetos em JSON">Backup (JSON)</button>
+  <label class="sec" style="margin:0">
+    <span style="display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--text)">Restaurar backup</span>
+    <input type="file" id="fileRestore" accept=".json" hidden>
+  </label>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Projetos</h2>
+      <button class="small" id="btnNew">+ Nova</button>
+    </div>
+    <div id="projectList" style="margin-top:12px"></div>
+    <hr style="border-color:var(--line)">
+    <h3>Importar roteiro .md</h3>
+    <p class="muted">Cria um projeto a partir de um arquivo Markdown: o primeiro título (#) vira o título e os primeiros parágrafos viram a premissa.</p>
+    <label style="margin:0">
+      <span style="display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer">Escolher arquivo .md</span>
+      <input type="file" id="fileImportMd" accept=".md,text/markdown,text/plain" hidden>
+    </label>
+  </aside>
+
+  <main id="main">
+    <!-- Painel de criação -->
+    <section id="panelCreate">
+      <div class="card">
+        <h2>Nova produção</h2>
+        <div class="grid2">
+          <div>
+            <label>Título (opcional — pode vir da premissa)</label>
+            <input id="inTitle" placeholder="Ex.: Grávida de Quem?">
+          </div>
+          <div>
+            <label>Formato</label>
+            <select id="inFormat">
+              <option>Novelinha</option><option>Minissérie</option><option>Filme</option>
+            </select>
+          </div>
+          <div>
+            <label>Gênero</label>
+            <select id="inGenre"></select>
+          </div>
+          <div>
+            <label>Idioma das falas</label>
+            <select id="inLang"><option value="pt">Português</option></select>
+          </div>
+        </div>
+        <label>Tema / sua ideia</label>
+        <input id="inTheme" placeholder="Ex.: herdeira volta para a fazenda · marido esconde vasectomia e a esposa aparece grávida">
+        <label>Premissa (preenchida ao escolher uma sugestão, ou escreva a sua)</label>
+        <textarea id="inPremise" placeholder="Escreva a premissa ou gere 3 sugestões abaixo e clique em uma delas."></textarea>
+        <div class="row" style="margin-top:12px">
+          <button id="btnPremises">Gerar 3 premissas</button>
+          <button class="blue" id="btnCreate">Criar produção</button>
+        </div>
+        <div id="premiseList" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- Painel do projeto -->
+    <section id="panelProject" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h2 id="projTitle" style="margin:0"></h2>
+          <div class="muted" id="projMeta"></div>
+        </div>
+        <button class="danger small" id="btnDelete">Apagar projeto</button>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button data-tab="roteiro" class="active">Roteiro</button>
+        <button data-tab="visuais">Visuais</button>
+        <button data-tab="cenas">Cenas &amp; Prompts</button>
+        <button data-tab="lint">Lint / Correção</button>
+        <button data-tab="capa">Capa &amp; Postagem</button>
+        <button data-tab="entrega">Entrega &amp; Custos</button>
+        <button data-tab="automacao">Automação (API)</button>
+      </div>
+
+      <div id="tab-roteiro">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">Bíblia da história</h3>
+            <button id="btnBible">Gerar fichas, cenários e roteiro</button>
+          </div>
+          <p class="muted">Gera personagens com descrição física padronizada (repetida palavra por palavra em todos os prompts), cenários e o roteiro resumido de 5 episódios com gancho no fim de cada um.</p>
+          <div id="bibleOut"></div>
+        </div>
+      </div>
+
+      <div id="tab-visuais" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">Geração visual — retratos, adereços e cenários</h3>
+          <p class="muted">Prompts de imagem prontos para copiar e gerar no Google Flow ou em qualquer gerador de imagens, nesta ordem: <b>1)</b> o retrato de referência de cada personagem (trava o rosto para todos os clipes), <b>2)</b> os objetos-chave da história isolados, <b>3)</b> os cenários vazios (sem personagens). Marque cada item como <b>gerado</b> conforme for produzindo. Gerar a bíblia de novo (aba Roteiro) recria estas listas e zera os estados.</p>
+          <div id="visualsOut"></div>
+        </div>
+      </div>
+
+      <div id="tab-cenas" style="display:none">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">Cenas e prompts (receita anti-erro)</h3>
+            <div class="row">
+              <select id="selEpisode" style="width:auto"></select>
+              <button id="btnScenes">Gerar cenas do episódio</button>
+            </div>
+          </div>
+          <p class="muted">1 ação por clipe · no máximo 1 fala curta (~12 palavras) · estado inicial explícito · trava negativa de continuidade · beats com 2 ações/falas são divididos em clipes A/B. Prompt em inglês, falas em português, pronto para colar no Google Flow.</p>
+          <div id="sceneOut"></div>
+        </div>
+      </div>
+
+      <div id="tab-lint" style="display:none">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">Lint / Correção automática</h3>
+            <button id="btnLint">Rodar lint em todas as cenas</button>
+          </div>
+          <p class="muted">Aponta e corrige: fala dupla, fala longa demais, sequência de ações no mesmo clipe e contradição de adereço (ex.: personagem “coloca” algo que o estado inicial diz que ele já está usando).</p>
+          <div id="lintOut"></div>
+        </div>
+      </div>
+
+      <div id="tab-capa" style="display:none">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">Capa &amp; texto da postagem</h3>
+            <button id="btnCaption">Gerar título, descrição e hashtags</button>
+          </div>
+          <div id="captionOut"></div>
+        </div>
+      </div>
+
+      <div id="tab-entrega" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">Estimativa de custo no Google Flow</h3>
+          <div class="grid2">
+            <div>
+              <label>Modelo</label>
+              <select id="selModel">
+                <option value="10">Veo 3.1 Lite — 10 créditos/clipe</option>
+                <option value="20">Veo 3.1 Fast — 20 créditos/clipe</option>
+                <option value="100" selected>Veo 3.1 Quality — 100 créditos/clipe</option>
+              </select>
+            </div>
+            <div>
+              <label>Modo</label>
+              <select id="selTestMode">
+                <option value="teste">Modo teste — gerar só a cena 1 primeiro</option>
+                <option value="episodio">Episódio inteiro</option>
+                <option value="novela">Novela inteira (5 episódios)</option>
+              </select>
+            </div>
+          </div>
+          <div id="costOut" style="margin-top:10px"></div>
+          <p class="muted">Upscale para 1080p não cria detalhe: a qualidade nasce do modelo escolhido. Aprove a cena teste antes de liberar o lote.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Exportar</h3>
+          <div class="row">
+            <button id="btnExportMd">Baixar projeto em .md</button>
+            <span class="muted">Roteiro, fichas, prompts visuais, cenas, prompts de vídeo e a fila de automação num arquivo só, para guardar ou levar para outro lugar.</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-automacao" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">Automação de vídeo — preparação (API oficial)</h3>
+          <p class="muted"><b>Por que não existe campo de login/senha do Google Flow aqui?</b> Porque não seria seguro nem confiável: um site estático não guarda senha com segurança, o Google bloqueia login automatizado (verificação em duas etapas, captcha) e tentar automatizar o login pode travar a sua conta. A automação com os créditos da sua conta do Flow só é viável com um <b>agente local rodando no seu computador</b> — isso fica como fase futura. Nesta versão, a automação é preparada pela <b>rota oficial de API</b> (Google AI Studio / Veo) e pela <b>fila manual assistida</b> abaixo.</p>
+          <div id="automationOut"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Estúdio de Novelinhas — versão portátil (100% local)
+   Dados em localStorage. Geração por modelos locais (templates).
+   ============================================================ */
+const LS_KEY = "estudioNovelinhasPortatil_v1";
+/* A chave de API fica FORA do estado (state): assim ela nunca entra no
+   Backup (JSON) nem no .md exportado. Vive só neste navegador. */
+const APIKEY_LS = "estudioNovelinhasPortatil_apiKey_v2";
+
+/* ---------- utilidades ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.display="block"; setTimeout(()=>t.style.display="none",2200); }
+function pick(arr, i){ return arr[Math.abs(i) % arr.length]; }
+function hashCode(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Math.abs(h); }
+function wordCount(s){ return String(s||"").trim().split(/\s+/).filter(Boolean).length; }
+function download(filename, text, type){
+  const blob = new Blob([text], {type: type||"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+function copyText(text, btn){
+  const done = ()=>{ if(btn){ const o=btn.textContent; btn.textContent="Copiado ✓"; setTimeout(()=>btn.textContent=o,1500);} };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done).catch(()=>{ fallbackCopy(text); done(); }); }
+  else { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text){
+  const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+  ta.select(); try{ document.execCommand("copy"); }catch(e){} ta.remove();
+}
+
+/* ---------- estado ---------- */
+let state = loadState();
+let currentId = null;
+function loadState(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const p = JSON.parse(raw); if(p && Array.isArray(p.projects)) return p; } }catch(e){}
+  return { projects: [] };
+}
+function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast("Não foi possível salvar (armazenamento cheio?)"); } }
+function currentProject(){ return state.projects.find(p=>p.id===currentId) || null; }
+</script>
+<script>
+"use strict";
+/* ============================================================
+   MODELOS LOCAIS (templates) por gênero
+   Âncoras de personagem: a descrição física em inglês é
+   padronizada e repetida palavra por palavra em cada prompt.
+   ============================================================ */
+const FEM_NAMES = ["Beatriz","Renata","Camila","Paula","Clara","Marina","Sofia","Helena"];
+const MASC_NAMES = ["Diego","Otávio","Rafael","Caio","Ricardo","Joaquim","André","Marcos"];
+const FEM_ANCHORS = [
+  "a 29-year-old adult Brazilian woman with warm olive skin, a long oval face, high cheekbones, deep brown eyes, thick dark eyebrows, long wavy dark chestnut hair parted in the middle falling past her shoulders, medium height, slender athletic build, and a small faded scar on her left eyebrow, original fictional face of a person who does not exist, not based on any real or famous person, wearing dark unbranded jeans, an olive-green linen shirt with rolled sleeves, worn brown leather boots and a plain beige fabric crossbody bag, no logos",
+  "a 34-year-old adult Brazilian woman with deep brown skin, a round face, soft cheekbones, dark brown eyes, arched eyebrows, black curly hair in a shoulder-length bob, medium height, curvy confident build, and a small mole on her right cheek, original fictional face of a person who does not exist, not based on any real or famous person, wearing an unbranded charcoal-gray women's suit, a white blouse and closed black shoes, no logos",
+  "a 31-year-old adult Brazilian woman with fair warm skin, a heart-shaped face, light brown eyes, straight light brown hair in a low ponytail, tall height, slim build, and freckles across her nose and cheeks, original fictional face of a person who does not exist, not based on any real or famous person, wearing a discreet unbranded midi dress in earth tones and a cream cardigan, no logos"
+];
+const MASC_ANCHORS = [
+  "a 38-year-old adult Brazilian man with light brown skin, a tired oval face, short dark brown hair with the first gray strands, a short stubble beard, deep brown eyes with dark circles, medium height, average build, original fictional face of a person who does not exist, not based on any real or famous person, wearing a plain dark gray unbranded t-shirt and jeans, no logos",
+  "a 55-year-old adult Brazilian man with sun-tanned light brown skin, a square weathered face, a strong jaw, short dark hair with gray streaks combed back, a short trimmed gray beard, hazel eyes under heavy eyebrows, tall height, broad-shouldered sturdy build, original fictional face of a person who does not exist, not based on any real or famous person, wearing a light beige button-up shirt, a dark brown unbranded vest and brown work boots, no logos",
+  "a 45-year-old adult Brazilian man with medium brown skin, a rectangular face, short black hair neatly combed, clean-shaven, dark eyes, tall height, athletic build, original fictional face of a person who does not exist, not based on any real or famous person, wearing an unbranded navy suit, a white shirt and a plain dark tie, no logos"
+];
+
+const GENRES = {
+  "Traição": {
+    premises: [
+      { title:"Grávida de Quem?", score:97, premise:"{P}, {idadeP}, quer salvar o casamento em crise, mas a esposa ficou fria e vive escondendo o celular. Ao recuperar um áudio apagado, ele ouve o chefe dela marcando um encontro num motel — e guarda um segredo capaz de mudar tudo: fez vasectomia há dois anos sem contar para ninguém.", hook:"No fim do episódio 1, ela chega com um teste de gravidez positivo e diz: 'É seu, amor'." },
+      { title:"A Amante Sou Eu", score:95, premise:"{E}, {idadeE}, ignorada pelo marido em casa, cria um perfil falso para testar a fidelidade dele — e vira a 'outra' por quem ele se apaixona, recebendo como amante as declarações que nunca ouviu como esposa.", hook:"Escondida na mesa ao lado, ela vê o marido chegar ao encontro com malas, pronto para fugir com a mulher que não existe." },
+      { title:"Traída no Altar", score:93, premise:"{E}, {idadeE}, cerimonialista prestes a se casar, flagra o noivo beijando a noiva de uma cliente no camarim. Ela finge que não viu para investigar os dois — escondendo de todos que está grávida dele.", hook:"Gravando escondida, ela ouve o noivo sussurrar: 'Casa com ele hoje. Em três meses, eu caso com você'." }
+    ],
+    roles:["Marido que investiga a traição","Esposa que esconde o celular","Chefe e amante","Melhor amiga confidente"],
+    scenarios:[
+      { name:"Estúdio caseiro à noite", en:"a small home audio studio at night in a Brazilian apartment, warm desk lamp light, headphones and a mixing console on the desk, city lights through the window" },
+      { name:"Sala de estar do casal", en:"a modest Brazilian apartment living room at night, a couch, a TV turned off, two glasses on the coffee table, tense silence" },
+      { name:"Porta de motel à distância", en:"the entrance of a roadside motel in Brazil seen from across the street at dusk, neon sign without readable text, cars passing by" },
+      { name:"Escritório da empresa", en:"a corporate office in Brazil after hours, one desk lamp on, blinds half closed, a city view through the window" }
+    ]
+  },
+  "Segredo de herança": {
+    premises: [
+      { title:"A Filha da Colheita", score:92, premise:"{E}, {idadeE}, expulsa da fazenda aos 18, volta dez anos depois só para assinar a renúncia da herança. O que ninguém sabe é que o avô deixou, escondido no celeiro, um testamento novo que a reconhece como única herdeira e anula tudo o que o tio vendeu.", hook:"Antes que a caneta toque o papel, o caseiro segura o braço dela e sussurra que o avô deixou algo escondido no celeiro." },
+      { title:"90 Dias na Fazenda", score:87, premise:"{E}, {idadeE}, falida na capital, volta à fazenda da família para vender a propriedade e pagar as dívidas. O testamento só libera a venda se ela morar 90 dias na casa grande — e uma cláusula oculta nomeia um segundo herdeiro.", hook:"Ela abre o quarto trancado da mãe e encontra o ex-noivo dormindo lá dentro, com uma aliança igual à dela no pescoço." },
+      { title:"Herança de Mentira", score:89, premise:"{E}, {idadeE}, volta à fazenda se apresentando como compradora para descobrir por que foi deserdada. O segredo: a herança verdadeira não é a terra — é um crime escondido nela, e o pai deixou tudo gravado.", hook:"O cofre que só um herdeiro de sangue abriria se destrava na mão dela, na frente de toda a família." }
+    ],
+    roles:["Herdeira que volta à fazenda","Tio que quer ficar com as terras","Advogada da família","Caseiro guardião do segredo"],
+    scenarios:[
+      { name:"Varanda da casa grande", en:"a wide Brazilian farmhouse wooden porch at sunset, ceramic tile roof, red dirt road and cornfield in the background, late afternoon golden light" },
+      { name:"Sala de jantar da fazenda", en:"a formal dining room of a Brazilian farmhouse, a long wooden table perfectly set, warm lamp light, elegant but oppressive atmosphere" },
+      { name:"Celeiro antigo", en:"an old wooden barn at dawn, soft beams of light through gaps in the planks, hay bales, a rusted metal box hidden under the floorboards" },
+      { name:"Escritório do avô", en:"a small grandfather study inside a Brazilian farmhouse, dark wooden desk, shelves of old books, a window facing cornfields" }
+    ]
+  },
+  "Drama de família": {
+    premises: [
+      { title:"Irmãs no Velório", score:90, premise:"Duas irmãs separadas há quinze anos se reencontram no velório do pai. {E}, {idadeE}, a que ficou e cuidou dele até o fim, descobre que a irmã que partiu recebia cartas que ela nunca viu — escritas pelo pai, escondidas pela mãe.", hook:"No fim do episódio 1, a mãe confessa: 'Fui eu que mandei ela embora. E faria de novo'." },
+      { title:"A Mãe Que Voltou", score:88, premise:"{E}, {idadeE}, criada pela avó, vê a mãe reaparecer depois de 20 anos pedindo perdão — justo na semana em que a avó, que sempre disse que a mãe tinha morrido, entra em coma.", hook:"No hospital, a avó acorda por um instante, olha para a filha e diz: 'Não conta pra ela quem é o pai'." },
+      { title:"Segredo de Domingo", score:85, premise:"Todo domingo, a família de {E}, {idadeE}, almoça na casa da matriarca como se nada tivesse acontecido. Até o domingo em que um exame de DNA, feito por curiosidade pelo neto mais novo, chega pelo correio — e não combina com ninguém da mesa.", hook:"A matriarca pega o envelope, lê em silêncio e diz: 'Então ele contou. Depois de 40 anos, ele contou'." }
+    ],
+    roles:["Filha que ficou","Parente que volta","Matriarca que guarda o segredo","Neto que descobre a verdade"],
+    scenarios:[
+      { name:"Sala da casa da avó", en:"a cozy Brazilian grandmother's living room, lace curtains, old family photos on the wall out of focus, warm afternoon light" },
+      { name:"Mesa de almoço de domingo", en:"a long Sunday lunch table in a Brazilian family home, simple dishes, many chairs, warm light and a tense festive mood" },
+      { name:"Corredor de hospital", en:"a quiet hospital corridor at night, soft white light, chairs along the wall, a vending machine glowing in the background" },
+      { name:"Quarto antigo da casa", en:"a small old bedroom in a Brazilian family house, a wooden wardrobe, a shoebox of letters on the bed, dust in the sunlight" }
+    ]
+  }
+};
+const GENERIC_GENRE = {
+  premises: [
+    { title:"O Segredo Dela", score:86, premise:"{E}, {idadeE}, vê a vida virar do avesso quando um segredo antigo volta à tona bem na semana em que ela finalmente tinha algo a perder.", hook:"No fim do episódio 1, alguém que ela não via há anos aparece na porta e diz: 'Você não sabe nem metade'." },
+    { title:"Mentira Boa Demais", score:84, premise:"Uma mentira contada para proteger a família funciona por anos — até {P}, {idadeP}, encontrar a prova de que tudo era o contrário do que sempre acreditou.", hook:"Ele abre a gaveta proibida e encontra, embaixo das fotos, um documento com o nome dele rasurado." },
+    { title:"A Volta", score:82, premise:"Depois de anos longe, {E}, {idadeE}, volta para a cidade onde jurou nunca mais pisar — e descobre que todo mundo sabia o motivo da sua partida, menos ela.", hook:"Na primeira noite, ela recebe uma mensagem de um número desconhecido: 'Bem-vinda de volta. Agora termina o que começou'." }
+  ],
+  roles:["Protagonista","Antagonista","Confidente","Guardião do segredo"],
+  scenarios:[
+    { name:"Sala de estar à noite", en:"a Brazilian apartment living room at night, warm lamp light, a couch and a coffee table, tense quiet mood" },
+    { name:"Rua da cidade ao entardecer", en:"a small Brazilian town street at dusk, simple houses, warm street lights, people far away out of focus" },
+    { name:"Cozinha da casa", en:"a simple Brazilian home kitchen in the morning, a kettle on the stove, sunlight through the window, intimate mood" }
+  ]
+};
+function genreData(genre){ return GENRES[genre] || GENERIC_GENRE; }
+
+/* ---------- premissas ---------- */
+function fillTemplate(text, seed){
+  const fem = pick(FEM_NAMES, seed), masc = pick(MASC_NAMES, seed+3);
+  return text
+    .replaceAll("{E}", fem).replaceAll("{P}", masc)
+    .replaceAll("{idadeE}", String(28 + (seed % 9)) + " anos")
+    .replaceAll("{idadeP}", String(34 + (seed % 9)) + " anos");
+}
+function generatePremises(genre, theme){
+  const data = genreData(genre);
+  const seed = hashCode((genre||"") + "|" + (theme||""));
+  return data.premises.map((p, i)=>{
+    let premise = fillTemplate(p.premise, seed + i*7);
+    if(theme && theme.trim().length >= 4){
+      premise = premise + " Tema do autor: " + theme.trim() + ".";
+    }
+    return { title: p.title, premise: premise, hook: fillTemplate(p.hook, seed+i*7), viralScore: Math.min(99, Math.max(60, p.score + ((seed+i) % 5) - 2)) };
+  });
+}
+
+/* ---------- bíblia (fichas, cenários, roteiro) ---------- */
+function generateBible(project){
+  const data = genreData(project.genre);
+  const seed = hashCode(project.title + "|" + project.premise);
+  const characters = data.roles.map((role, i)=>{
+    const fem = i % 2 === 0;
+    const name = fem ? pick(FEM_NAMES, seed + i*3) : pick(MASC_NAMES, seed + i*3);
+    const anchor = fem ? pick(FEM_ANCHORS, seed + i) : pick(MASC_ANCHORS, seed + i);
+    const surname = pick(["Almeida","Prado","Ribeiro","Teixeira","Moraes","Freitas"], seed + i*5);
+    return {
+      name: name + " " + surname,
+      role: role,
+      age: (fem ? 29 + (seed+i) % 14 : 34 + (seed+i) % 22) + " anos (adulto/a, acima de 25 anos)",
+      personality: pick(["Determinado/a e contido/a, só perde o controle quando percebe que estão decidindo por ele/a de novo.","Charmoso/a e controlador/a, recebe todos com perfeição calculada e só mostra frieza quando o plano é ameaçado.","Leal e discreto/a, fala pouco, observa tudo e guarda o segredo esperando a hora certa.","Sensível e dividido/a, ajuda em silêncio até ser obrigado/a a escolher um lado."], seed+i),
+      voice: fem ? "Voz feminina adulta, média e firme, ritmo contido; fica mais baixa e cortante nos confrontos." : "Voz masculina adulta, grave e segura, ritmo lento; endurece quando é contrariado/a.".replace("/a",""),
+      anchorEn: anchor,
+      portraitPrompt: buildPortraitPrompt(anchor),
+      portraitDone: false
+    };
+  });
+  const scenarios = data.scenarios.map(s => ({
+    name: s.name,
+    promptEn: "Vertical 9:16 cinematic photorealistic image of " + s.en + ", no text, no watermark.",
+    emptyPromptEn: buildEmptyScenarioPrompt(s.en),
+    done: false
+  }));
+  const arc = [
+    "apresenta o conflito e a volta do/a protagonista",
+    "a primeira prova do segredo aparece e o antagonista aperta o cerco",
+    "o objeto-prova é encontrado e muda o equilíbrio de poder",
+    "o confronto aberto expõe as mentiras uma a uma",
+    "a revelação final decide o destino de todos — com uma última condição"
+  ];
+  const episodes = arc.map((step, i)=>{
+    const prem = (project.premisesChosen && project.premisesChosen.hook) ? project.premisesChosen.hook : "";
+    return {
+      number: i+1,
+      title: pick(["A Volta","O Primeiro Sinal","O Que Estava Escondido","O Confronto","A Verdade Inteira"], i) + (i===0 ? "" : ""),
+      synopsis: "Episódio " + (i+1) + ": a história " + step + ". Premissa: " + project.premise.slice(0, 220),
+      cliffhanger: i===0 && prem ? prem : pick([
+        "Um sussurro no momento exato de assinar muda tudo — e o episódio corta no rosto em choque.",
+        "Uma chave antiga aparece na mão da protagonista, colocada ali sem uma palavra.",
+        "Se aquele documento for verdadeiro, tudo o que foi feito até aqui pode ser anulado.",
+        "A confissão vem de quem menos se esperava, na frente de todos.",
+        "A última página é lida em voz alta — e tem uma condição que muda o final."
+      ], seed + i)
+    };
+  });
+  return { characters, scenarios, episodes, props: generateProps(project) };
+}
+
+/* ============================================================
+   GERAÇÃO VISUAL — retratos, adereços e cenários vazios
+   Prompts de IMAGEM prontos para o Google Flow ou outro
+   gerador de imagens. Nada é gerado aqui dentro: o app
+   prepara o prompt e controla o estado (pendente/gerado).
+   ============================================================ */
+function buildPortraitPrompt(anchorEn){
+  return "Vertical 9:16 cinematic photorealistic reference portrait of " + anchorEn +
+    ", neutral plain background, soft studio light, front view, looking at the camera, character reference photo, no text, no watermark.";
+}
+function buildEmptyScenarioPrompt(scenarioEn){
+  return "Vertical 9:16 cinematic photorealistic establishing shot of " + scenarioEn +
+    ", empty set, absolutely no people, no characters, no faces, no text, no watermark.";
+}
+function objectPhotoPrompt(objectEn){
+  return "Vertical 9:16 cinematic photorealistic photo of a single object: " + objectEn +
+    ", isolated and centered on a plain neutral light-gray background, soft studio light, no people, no hands, no readable text, no logos, no watermark.";
+}
+
+const PROP_SETS = {
+  "Traição": [
+    { name:"Celular com o áudio apagado", role:"Guarda a prova da traição: o áudio que foi apagado e depois recuperado.", obj:"a modern smartphone with a dark blank screen, lying next to a pair of wired earphones" },
+    { name:"Teste de gravidez", role:"O objeto do gancho final: muda tudo o que o protagonista achava que sabia.", obj:"a plain white plastic pregnancy test stick with a blank result window" },
+    { name:"Aliança de casamento", role:"Símbolo do casamento em crise; aparece nos closes de mão.", obj:"a plain gold wedding ring band" },
+    { name:"Cartão de motel", role:"A prova material dos encontros escondidos.", obj:"a plain plastic hotel key card in a neutral color, completely blank" }
+  ],
+  "Segredo de herança": [
+    { name:"Documento de renúncia da herança", role:"O papel que a protagonista veio assinar — e que todos querem que ela assine.", obj:"a stack of plain white legal papers inside a simple folder, with a blank signature line" },
+    { name:"Envelope lacrado do testamento", role:"Esconde o testamento novo que muda a herança inteira.", obj:"an aged yellowed sealed envelope closed with a dark wax seal" },
+    { name:"Chave antiga do celeiro", role:"A chave do esconderijo; passa de mão em mão como sinal de confiança.", obj:"an old heavy dark iron barn key with a round head and worn teeth" },
+    { name:"Caixa de metal do avô", role:"Onde o envelope ficou escondido por anos.", obj:"a scratched dark green metal box with rust on the edges" }
+  ],
+  "Drama de família": [
+    { name:"Caixa de cartas antigas", role:"Guarda as cartas que nunca foram entregues — a verdade da família.", obj:"a worn shoebox full of old letters with illegible handwriting, tied with a piece of string" },
+    { name:"Envelope do exame", role:"O resultado que ninguém teve coragem de abrir em voz alta.", obj:"a plain sealed white envelope" },
+    { name:"Retrato de família antigo (verso)", role:"A foto virada para baixo: o segredo que a matriarca esconde há décadas.", obj:"the back of an old photograph inside a simple dark wooden picture frame" },
+    { name:"Chave da casa antiga", role:"Abre o quarto que ficou trancado desde que a família se separou.", obj:"a small old brass house key with worn edges" }
+  ]
+};
+const PROP_SET_GENERIC = [
+  { name:"Envelope lacrado", role:"Guarda o documento que muda a história.", obj:"a plain sealed aged envelope" },
+  { name:"Chave antiga", role:"Abre o lugar onde o segredo está escondido.", obj:"an old heavy iron key with a round head" },
+  { name:"Celular com mensagem apagada", role:"A prova digital que alguém tentou apagar.", obj:"a modern smartphone with a dark blank screen" },
+  { name:"Documento dobrado", role:"O papel que ninguém queria que fosse lido.", obj:"a folded plain white document with blank lines" }
+];
+/* Objetos extras detectados por palavras-chave na premissa/tema. */
+const PROP_KEYWORDS = [
+  { re:/vasectomia|exame m[ée]dico|laudo/i, name:"Pasta de exames médicos", role:"Guarda o exame que é o segredo do protagonista.", obj:"a plain medical folder with blank white papers inside" },
+  { re:/motel/i, name:"Cartão de motel", role:"A prova material dos encontros escondidos.", obj:"a plain plastic hotel key card in a neutral color, completely blank" },
+  { re:/testamento/i, name:"Envelope lacrado do testamento", role:"Esconde o testamento que muda tudo.", obj:"an aged yellowed sealed envelope closed with a dark wax seal" },
+  { re:/celeiro/i, name:"Chave antiga do celeiro", role:"A chave do esconderijo do segredo.", obj:"an old heavy dark iron barn key with a round head and worn teeth" },
+  { re:/gravidez|gr[áa]vida|teste de gravidez/i, name:"Teste de gravidez", role:"O objeto do gancho: o resultado que vira a história.", obj:"a plain white plastic pregnancy test stick with a blank result window" },
+  { re:/[áa]udio|grava[çc][ãa]o/i, name:"Fone de ouvido com fio", role:"Por onde a verdade foi ouvida pela primeira vez.", obj:"a pair of plain black wired earphones with a tangled cable" },
+  { re:/cartas?\b/i, name:"Carta manuscrita antiga", role:"A carta que nunca foi entregue.", obj:"an old handwritten letter with illegible handwriting on aged paper" }
+];
+function generateProps(project){
+  const base = (PROP_SETS[project.genre] || PROP_SET_GENERIC).slice();
+  const text = ((project.premise || "") + " " + (project.theme || ""));
+  PROP_KEYWORDS.forEach(k => {
+    if(k.re.test(text) && !base.some(p => p.name === k.name)) base.push({ name: k.name, role: k.role, obj: k.obj });
+  });
+  return base.slice(0, 6).map((p, i) => ({
+    id: "prop" + (i+1),
+    name: p.name,
+    role: p.role,
+    promptEn: objectPhotoPrompt(p.obj),
+    done: false
+  }));
+}
+
+/* Preenche campos da v2 em projetos criados na v1 (sem apagar nada). */
+function ensureVisuals(p){
+  if(!p || !p.bible) return false;
+  let changed = false;
+  (p.bible.characters || []).forEach(c => {
+    if(!c.portraitPrompt){ c.portraitPrompt = buildPortraitPrompt(c.anchorEn || ""); changed = true; }
+    if(typeof c.portraitDone !== "boolean"){ c.portraitDone = false; changed = true; }
+  });
+  (p.bible.scenarios || []).forEach(s => {
+    if(!s.emptyPromptEn){
+      const en = String(s.promptEn || "").replace("Vertical 9:16 cinematic photorealistic image of ","").replace(/, no text, no watermark\.$/, "");
+      s.emptyPromptEn = buildEmptyScenarioPrompt(en); changed = true;
+    }
+    if(typeof s.done !== "boolean"){ s.done = false; changed = true; }
+  });
+  if(!("props" in p.bible)){ p.bible.props = null; changed = true; } /* null = ainda não gerados nesta versão */
+  return changed;
+}
+
+/* ============================================================
+   AUTOMAÇÃO DE VÍDEO (preparação — rota API oficial)
+   - NENHUM login/senha do Google Flow é pedido ou guardado.
+   - A chave de API (Google AI Studio) fica só no localStorage
+     deste navegador, fora do estado e fora dos backups.
+   - Sem chave: fila manual assistida (copiar → marcar gerado).
+   - Com chave: NENHUMA chamada é feita nesta versão. A chamada
+     automática entra na etapa de publicação, via função
+     serverless (Vercel Functions) — ver callVeoApiTODO abaixo
+     e a seção de automação do README.
+   ============================================================ */
+const AUTO_MODELS = {
+  quality: { label: "Veo 3.1 Quality", credits: 100 },
+  fast:    { label: "Veo 3.1 Fast",    credits: 20 },
+  lite:    { label: "Veo 3.1 Lite",    credits: 10 }
+};
+function getApiKey(){ try{ return localStorage.getItem(APIKEY_LS) || ""; }catch(e){ return ""; } }
+function saveApiKey(key){
+  try{
+    if(key) localStorage.setItem(APIKEY_LS, key); else localStorage.removeItem(APIKEY_LS);
+  }catch(e){}
+}
+function clearApiKey(){ saveApiKey(""); }
+function ensureAutomation(p){
+  if(!p) return false;
+  if(!p.automation){ p.automation = { videoModel: "quality", queue: [] }; return true; }
+  if(!AUTO_MODELS[p.automation.videoModel]) p.automation.videoModel = "quality";
+  if(!Array.isArray(p.automation.queue)) p.automation.queue = [];
+  return false;
+}
+function buildAutomationQueue(p){
+  ensureAutomation(p);
+  const prev = {};
+  (p.automation.queue || []).forEach(q => { prev[q.sceneId] = q.status; });
+  const scenes = (p.scenes || []).slice().sort((a,b)=> a.episode - b.episode || String(a.label).localeCompare(String(b.label)));
+  p.automation.queue = scenes.map(s => ({
+    sceneId: s.id,
+    episode: s.episode,
+    label: s.label,
+    heading: s.heading,
+    prompt: s.prompt,
+    status: prev[s.id] === "gerado" ? "gerado" : "pendente"
+  }));
+  return p.automation.queue;
+}
+function automationEstimate(p){
+  ensureAutomation(p);
+  const model = AUTO_MODELS[p.automation.videoModel];
+  const clips = (p.automation.queue || []).length;
+  return { clips: clips, perClip: model.credits, total: clips * model.credits, modelLabel: model.label };
+}
+/* TODO(automação-api): ponto único de integração com a API oficial de
+   vídeo (Google AI Studio / Veo). NÃO implementar a chamada aqui:
+   site estático não deve chamar a API direto do navegador com a chave
+   do usuário. Na etapa de publicação, esta função será substituída por
+   uma chamada à função serverless do próprio projeto (Vercel
+   Functions), que lê a chave da variável de ambiente e chama a API
+   oficial no servidor. Nenhum endpoint é chamado nesta versão. */
+function callVeoApiTODO(queueItem){
+  return { ok: false, todo: true, message: "Chamada automática via API será habilitada na etapa de publicação (função serverless). Nesta versão, use a fila manual: copie o prompt, gere no Flow e marque como gerado." };
+}
+
+/* ============================================================
+   CENAS — RECEITA ANTI-ERRO
+   1 ação por clipe · 1 fala curta por clipe · estado inicial
+   explícito · trava negativa · beat com 2 falas/ações vira A/B
+   ============================================================ */
+function buildPrompt(scene, characters){
+  const anchors = scene.characterIdxs.map(i => characters[i].name.split(" ")[0] + ": " + characters[i].anchorEn).join(". ");
+  const speaker = characters[scene.speakerIdx];
+  const first = speaker.name.split(" ")[0];
+  return "Vertical 9:16 cinematic video. Camera: " + scene.cameraEn + ". Setting: " + scene.settingEn + ". " +
+    "Characters (use these exact descriptions, same faces and same clothes in every clip): " + anchors + ". " +
+    "Initial state: " + scene.stateEn + " " +
+    first + " " + scene.actionEn + " and says in Brazilian Portuguese: \u201C" + scene.line + "\u201D " +
+    "Continuity lock: in this clip, " + scene.lockEn + " " +
+    "Ambient sound: " + scene.ambientEn + ". No text, no watermark, no burned-in subtitles.";
+}
+
+function generateScenes(project, episodeNumber){
+  const b = project.bible;
+  if(!b) return [];
+  const seed = hashCode(project.title + "|ep" + episodeNumber);
+  const scen = b.scenarios[(episodeNumber - 1) % b.scenarios.length];
+  const settingEn = scen.promptEn.replace("Vertical 9:16 cinematic photorealistic image of ","").replace(", no text, no watermark.","");
+  const P = 0, A = 1 % b.characters.length, C = 2 % b.characters.length, G = 3 % b.characters.length;
+  const firstName = i => b.characters[i].name.split(" ")[0];
+  /* Cada beat tem 2 momentos (A e B). Cada momento = 1 ação + 1 fala.
+     O beat inteiro NUNCA vira um clipe só: vira os clipes A e B. */
+  const beats = [
+    { heading: "O choque inicial", moments: [
+      { speakerIdx: A, chars:[P,A], cameraEn:"fast push-in in the first 3 seconds, ending on the protagonist's shocked face",
+        stateEn:"the protagonist has just arrived and is standing still, bag still on the shoulder, facing " + firstName(A) + ", who is already holding a plain folder with unsigned papers.",
+        actionEn:"extends the folder toward the protagonist and waits, without moving closer",
+        line:"Assina isso e tudo fica resolvido hoje.", lockEn:"the pen never touches the paper and nobody signs anything; the folder never changes hands.",
+        ambientEn:"evening wind, distant birds, a wooden floor creaking" },
+      { speakerIdx: P, chars:[P,A], cameraEn:"slow hold on the protagonist's face, slight handheld tremor",
+        stateEn:"the protagonist is still standing in the same spot, the folder still in " + firstName(A) + "'s hands, nothing has been signed.",
+        actionEn:"takes one single step back and lifts the chin",
+        line:"Eu nem entrei e já querem decidir por mim?", lockEn:"the protagonist never takes the folder and never sits down in this clip; the folder stays with " + firstName(A) + ".",
+        ambientEn:"the wind drops, sudden silence, a clock ticking far away" }
+    ]},
+    { heading: "A prova aparece", moments: [
+      { speakerIdx: C, chars:[P,C], cameraEn:"slow lateral dolly ending in a tight two-shot",
+        stateEn:"the two are alone in the setting; a small old key is already hidden inside " + firstName(C) + "'s closed hand.",
+        actionEn:"opens the hand once, showing the old key, and keeps it open",
+        line:"Isso aqui era do seu avô. Guarda.", lockEn:"the key is already in the hand from the first frame; nobody takes any object out of a pocket or a bag in this clip.",
+        ambientEn:"soft indoor sounds, a kettle far away, muffled street noise" },
+      { speakerIdx: P, chars:[P,C], cameraEn:"extreme close-up on the key, then a slow tilt up to the protagonist's eyes",
+        stateEn:"the old key is still resting in " + firstName(C) + "'s open hand, untouched.",
+        actionEn:"stares at the key without touching it and breathes in slowly",
+        line:"Por que você guardou isso por tanto tempo?", lockEn:"the protagonist never picks up the key in this clip; the key never leaves " + firstName(C) + "'s hand.",
+        ambientEn:"a long silence, one distant dog barking, fabric rustling" }
+    ]},
+    { heading: "O gancho do episódio", moments: [
+      { speakerIdx: G, chars:[P,G], cameraEn:"slow push-in from a medium shot to a close-up, ending frozen on the protagonist's face",
+        stateEn:"" + firstName(G) + " is already standing beside the protagonist, hands empty and visible, looking at the same point.",
+        actionEn:"leans in slightly and whispers, without touching the protagonist",
+        line:"Tem uma coisa escondida que é só sua.", lockEn:"nobody touches anybody in this clip and no new object appears; both stay exactly where they started.",
+        ambientEn:"complete silence after the whisper, one heartbeat-like low drum" },
+      { speakerIdx: P, chars:[P,G], cameraEn:"static extreme close-up on the protagonist's eyes filling with tears, cut to black",
+        stateEn:"the protagonist is frozen in the same position, still facing " + firstName(G) + ", nothing in the hands.",
+        actionEn:"does not move; a single tear runs down the cheek",
+        line:"Então nada do que me contaram era verdade.", lockEn:"the protagonist never turns away and never walks off in this clip; the shot ends exactly on the tear.",
+        ambientEn:"silence, then a soft dramatic piano note" }
+    ]}
+  ];
+  const scenes = [];
+  beats.forEach((beat, bi)=>{
+    beat.moments.forEach((m, mi)=>{
+      const label = (bi+1) + (mi===0 ? "A" : "B");
+      const scene = {
+        id: "ep" + episodeNumber + "-" + label,
+        episode: episodeNumber,
+        label: label,
+        heading: beat.heading + " (" + label + ")",
+        characterIdxs: m.chars,
+        speakerIdx: m.speakerIdx,
+        cameraEn: m.cameraEn,
+        settingEn: settingEn,
+        stateEn: m.stateEn,
+        actionEn: m.actionEn,
+        actionPt: "Ação única do clipe: ver prompt (momento " + label + " de '" + beat.heading + "').",
+        line: m.line,
+        lockEn: m.lockEn,
+        ambientEn: m.ambientEn,
+        subtitle: ""
+      };
+      scene.prompt = buildPrompt(scene, b.characters);
+      scenes.push(scene);
+    });
+  });
+  return scenes;
+}
+
+/* ============================================================
+   LINT / CORREÇÃO
+   Detecta: fala dupla · fala longa · sequência de ações ·
+   contradição de adereço. Corrigir: divide, encurta, ajusta.
+   ============================================================ */
+function quotedLines(prompt){
+  const out = []; const re = /\u201C([^\u201D]+)\u201D/g; let m;
+  while((m = re.exec(prompt)) !== null) out.push(m[1]);
+  return out;
+}
+function lintScene(scene){
+  const issues = [];
+  const prompt = scene.prompt || "";
+  const lines = quotedLines(prompt);
+  if(lines.length > 1) issues.push({ type:"fala_dupla", msg:"Mais de uma fala no mesmo clipe (" + lines.length + "). O modelo costuma repetir ou embaralhar falas." });
+  lines.forEach(l => { if(wordCount(l) > 12) issues.push({ type:"fala_longa", msg:"Fala com " + wordCount(l) + " palavras (máx. ~12 para 8s): \u201C" + l.slice(0,60) + "…\u201D" }); });
+  if(/(e depois|em seguida|logo depois|and then|then (he|she) )/i.test(prompt) && /(e depois|em seguida)/i.test(scene.actionPt + " " + prompt.split("Initial state:")[0]))
+    issues.push({ type:"sequencia_acoes", msg:"Sequência de ações detectada no mesmo clipe (duas ações viram erro de continuidade)." });
+  if(/coloca o fone|puts on the headphones|putting on/i.test(prompt) && /já (está|esta) com o fone|already wearing (the )?headphones/i.test(prompt))
+    issues.push({ type:"adereco", msg:"Contradição de adereço: o estado inicial diz que o personagem já está com o fone, mas a ação manda colocar o fone." });
+  if(!/Continuity lock:/.test(prompt)) issues.push({ type:"sem_trava", msg:"Prompt sem trava negativa de continuidade." });
+  if(!/Initial state:/.test(prompt)) issues.push({ type:"sem_estado", msg:"Prompt sem estado inicial explícito." });
+  return issues;
+}
+function fixScene(scene, characters){
+  const applied = [];
+  let prompt = scene.prompt || "";
+  /* fala longa: encurta cada fala para 12 palavras */
+  prompt = prompt.replace(/\u201C([^\u201D]+)\u201D/g, (all, line)=>{
+    if(wordCount(line) > 12){ applied.push("Fala encurtada para 12 palavras na cena " + scene.label + "."); return "\u201C" + line.trim().split(/\s+/).slice(0,12).join(" ") + "\u201D"; }
+    return all;
+  });
+  /* contradição de adereço: colocar -> ajustar o que já está usando */
+  if(/coloca o fone/i.test(prompt) && /já (está|esta) com o fone/i.test(prompt)){
+    prompt = prompt.replace(/coloca o fone/gi, "ajusta o fone que já está na cabeça"); applied.push("Adereço corrigido (colocar → ajustar) na cena " + scene.label + ".");
+  }
+  if(/puts on the headphones/i.test(prompt) && /already wearing/i.test(prompt)){
+    prompt = prompt.replace(/puts on the headphones/gi, "adjusts the headphones already on the head"); applied.push("Prop fixed (put on → adjust) in scene " + scene.label + ".");
+  }
+  /* fala dupla: divide a cena em A/B, cada clipe com 1 fala */
+  const lines = quotedLines(prompt);
+  let extra = null;
+  if(lines.length > 1){
+    const second = lines[1];
+    /* clipe novo: fica só com a segunda fala */
+    let p2 = prompt.replace("\u201C" + lines[0] + "\u201D", "\u201C" + second + "\u201D");
+    const marker = "\u201C" + second + "\u201D";
+    const idx = p2.indexOf(marker);
+    if(idx >= 0){ p2 = p2.slice(0, idx + marker.length) + p2.slice(idx + marker.length).split(marker).join(""); }
+    lines.slice(2).forEach(l => { p2 = p2.split("\u201C" + l + "\u201D").join(""); });
+    extra = Object.assign({}, scene, {
+      id: scene.id + "-extra",
+      label: scene.label + "·2",
+      heading: scene.heading + " (fala separada)",
+      line: second,
+      prompt: p2.replace(/\s{2,}/g, " ")
+    });
+    /* cena original: fica só com a primeira fala */
+    let p1 = prompt;
+    lines.slice(1).forEach(l => { p1 = p1.split("\u201C" + l + "\u201D").join(""); });
+    scene.prompt = p1.replace(/\s{2,}/g, " ");
+    applied.push("Cena " + scene.label + " dividida: a segunda fala virou um clipe separado.");
+  } else {
+    scene.prompt = prompt;
+  }
+  return { applied, extra };
+}
+function runLint(project, fix){
+  const report = [];
+  const newScenes = [];
+  (project.scenes || []).forEach(scene=>{
+    const issues = lintScene(scene);
+    if(issues.length === 0){ report.push({ label: scene.label, ok: true }); newScenes.push(scene); return; }
+    if(fix){
+      const res = fixScene(scene, project.bible ? project.bible.characters : []);
+      report.push({ label: scene.label, ok:false, issues: issues.map(i=>i.msg), fixes: res.applied });
+      newScenes.push(scene);
+      if(res.extra) newScenes.push(res.extra);
+    } else {
+      report.push({ label: scene.label, ok:false, issues: issues.map(i=>i.msg), fixes: [] });
+      newScenes.push(scene);
+    }
+  });
+  if(fix) project.scenes = newScenes;
+  return report;
+}
+
+/* ---------- capa / postagem ---------- */
+function generateCaption(project){
+  const tag = project.title.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]/g, "");
+  const genreTag = "#" + project.genre.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]/g, "");
+  return {
+    title: project.title + ": o segredo que muda tudo no primeiro episódio",
+    description: project.premise.slice(0, 300),
+    hashtags: ["#" + tag, "#Novelinha", genreTag, "#Drama", "#ReelsBrasil"]
+  };
+}
+
+/* ---------- exportar .md ---------- */
+function projectToMarkdown(p){
+  let md = "# " + p.title + "\n\n";
+  md += "- Formato: " + p.format + "\n- Gênero: " + p.genre + "\n- Tema: " + (p.theme || "—") + "\n\n";
+  md += "## Premissa\n\n" + p.premise + "\n\n";
+  if(p.bible){
+    md += "## Personagens\n\n";
+    p.bible.characters.forEach(c => { md += "### " + c.name + " — " + c.role + "\n- Idade: " + c.age + "\n- Personalidade: " + c.personality + "\n- Voz: " + c.voice + "\n- Âncora (EN): " + c.anchorEn + "\n- Prompt de retrato de referência (EN): " + (c.portraitPrompt || "") + "\n- Retrato gerado: " + (c.portraitDone ? "sim" : "não") + "\n\n"; });
+    if(p.bible.props && p.bible.props.length){
+      md += "## Adereços (objetos-chave)\n\n";
+      p.bible.props.forEach(pr => { md += "### " + pr.name + "\n- Função na história: " + pr.role + "\n- Prompt de foto do objeto isolado (EN): " + pr.promptEn + "\n- Foto gerada: " + (pr.done ? "sim" : "não") + "\n\n"; });
+    }
+    md += "## Cenários\n\n";
+    p.bible.scenarios.forEach(s => { md += "### " + s.name + "\n- Prompt de cenário (EN): " + s.promptEn + "\n- Prompt de cenário vazio, sem personagens (EN): " + (s.emptyPromptEn || "") + "\n- Foto gerada: " + (s.done ? "sim" : "não") + "\n\n"; });
+    md += "## Roteiro resumido\n\n";
+    p.bible.episodes.forEach(e => { md += "### Episódio " + e.number + " — " + e.title + "\n" + e.synopsis + "\n\n**Gancho:** " + e.cliffhanger + "\n\n"; });
+  }
+  if(p.scenes && p.scenes.length){
+    md += "## Cenas e prompts\n\n";
+    p.scenes.forEach(s => { md += "### Episódio " + s.episode + " · Cena " + s.label + " — " + s.heading + "\n\n**Fala:** " + s.line + "\n\n**Prompt (Google Flow):**\n\n" + s.prompt + "\n\n"; });
+  }
+  if(p.automation && p.automation.queue && p.automation.queue.length){
+    const model = AUTO_MODELS[p.automation.videoModel] || AUTO_MODELS.quality;
+    md += "## Fila de automação de vídeo\n\n";
+    md += "- Modelo escolhido: " + model.label + " (" + model.credits + " créditos/clipe, referência do Flow)\n";
+    md += "- Gere na ordem, um prompt de cada vez. Marque o estado no app conforme concluir.\n\n";
+    p.automation.queue.forEach((q, i) => { md += (i+1) + ". Episódio " + q.episode + " · Cena " + q.label + " — " + q.heading + " — estado: " + q.status + "\n"; });
+    md += "\n";
+  }
+  if(p.caption){
+    md += "## Postagem\n\n**Título:** " + p.caption.title + "\n\n" + p.caption.description + "\n\n" + p.caption.hashtags.join(" ") + "\n";
+  }
+  return md;
+}
+</script>
+<script>
+"use strict";
+/* ============================================================ INTERFACE */
+function renderGenres(){
+  const sel = $("inGenre");
+  const names = Object.keys(GENRES).concat(["Vingança e justiça","Patrão e funcionária","Vida na fazenda","Romance","Suspense"]);
+  sel.innerHTML = names.map(g => "<option>" + esc(g) + "</option>").join("");
+}
+function renderProjectList(){
+  const box = $("projectList");
+  if(!state.projects.length){ box.innerHTML = '<div class="empty">Nenhum projeto ainda.<br>Crie a primeira produção ao lado.</div>'; return; }
+  box.innerHTML = state.projects.map(p =>
+    '<div class="proj' + (p.id===currentId ? " active" : "") + '" data-open="' + p.id + '">' +
+    "<b>" + esc(p.title) + "</b><span>" + esc(p.genre) + " · " + esc(p.format) +
+    (p.viralScore ? " · " + p.viralScore + "% viral" : "") + "</span></div>"
+  ).join("");
+  box.querySelectorAll("[data-open]").forEach(el => el.addEventListener("click", ()=>{ currentId = el.getAttribute("data-open"); renderAll(); }));
+}
+function renderAll(){
+  renderProjectList();
+  const p = currentProject();
+  $("panelProject").style.display = p ? "block" : "none";
+  if(!p) return;
+  $("projTitle").textContent = p.title;
+  $("projMeta").textContent = p.genre + " · " + p.format + (p.viralScore ? " · score viral " + p.viralScore + "%" : "") + (p.theme ? " · Tema: " + p.theme : "");
+  const selEp = $("selEpisode");
+  selEp.innerHTML = [1,2,3,4,5].map(n => '<option value="' + n + '">Episódio ' + n + "</option>").join("");
+  ensureVisuals(p); ensureAutomation(p);
+  renderBible(); renderVisuals(); renderScenes(); renderCaption(); renderCost(); renderAutomation();
+}
+function renderBible(){
+  const p = currentProject(); const out = $("bibleOut");
+  if(!p || !p.bible){ out.innerHTML = '<p class="muted">Ainda não gerado.</p>'; return; }
+  const b = p.bible;
+  let html = "<h3>Personagens</h3>";
+  html += "<table><tr><th>Nome</th><th>Papel</th><th>Âncora física (EN, reutilizável)</th></tr>" +
+    b.characters.map(c => "<tr><td><b>" + esc(c.name) + "</b><br><span class='muted'>" + esc(c.age) + "</span></td><td>" + esc(c.role) + "<br><span class='muted'>" + esc(c.personality) + "</span></td><td class='muted'>" + esc(c.anchorEn) + "</td></tr>").join("") + "</table>";
+  html += "<h3>Cenários</h3>" + b.scenarios.map(s => '<div class="scene"><h4>' + esc(s.name) + '</h4><div class="muted">' + esc(s.promptEn) + "</div></div>").join("");
+  html += "<h3>Roteiro resumido — 5 episódios</h3>" + b.episodes.map(e =>
+    '<div class="scene"><h4>Episódio ' + e.number + " — " + esc(e.title) + '</h4><div>' + esc(e.synopsis) + '</div><div style="margin-top:6px"><span class="badge warn">Gancho</span> <span class="muted">' + esc(e.cliffhanger) + "</span></div></div>"
+  ).join("");
+  out.innerHTML = html;
+}
+function stateBadge(done){ return done ? '<span class="badge ok">gerado</span>' : '<span class="badge warn">pendente</span>'; }
+function renderVisuals(){
+  const p = currentProject(); const out = $("visualsOut");
+  if(!out) return;
+  if(!p || !p.bible){ out.innerHTML = '<p class="muted">Gere a bíblia primeiro (aba Roteiro) — os prompts visuais nascem dela.</p>'; return; }
+  ensureVisuals(p);
+  const b = p.bible;
+  let html = "<h3>1) Personagens — retrato de referência</h3>";
+  html += b.characters.map((c, i) =>
+    '<div class="scene' + (c.portraitDone ? " done" : "") + '"><div class="row" style="justify-content:space-between"><h4 style="margin:0">' + esc(c.name) + ' <span class="muted">— ' + esc(c.role) + "</span></h4>" + stateBadge(c.portraitDone) + "</div>" +
+    '<div class="prompt" style="margin-top:8px">' + esc(c.portraitPrompt || "") + "</div>" +
+    '<div class="row" style="margin-top:8px"><button class="sec small" data-copy-portrait="' + i + '">Copiar prompt do retrato</button>' +
+    '<button class="sec small" data-toggle-portrait="' + i + '">' + (c.portraitDone ? "Marcar como pendente" : "Marcar retrato como gerado") + "</button></div></div>"
+  ).join("");
+  html += '<h3>2) Acessórios / adereços — objetos-chave isolados</h3>';
+  if(!b.props){
+    html += '<p class="muted">A lista de adereços deste projeto ainda não foi gerada nesta versão do app.</p><button id="btnGenProps">Gerar adereços da história</button>';
+  } else {
+    html += b.props.map((pr, i) =>
+      '<div class="scene' + (pr.done ? " done" : "") + '"><div class="row" style="justify-content:space-between"><h4 style="margin:0">' + esc(pr.name) + "</h4>" + stateBadge(pr.done) + "</div>" +
+      '<div class="muted" style="margin-top:4px">Função na história: ' + esc(pr.role) + "</div>" +
+      '<div class="prompt" style="margin-top:8px">' + esc(pr.promptEn) + "</div>" +
+      '<div class="row" style="margin-top:8px"><button class="sec small" data-copy-prop="' + i + '">Copiar prompt do objeto</button>' +
+      '<button class="sec small" data-toggle-prop="' + i + '">' + (pr.done ? "Marcar como pendente" : "Marcar foto como gerada") + "</button></div></div>"
+    ).join("");
+    html += '<button class="sec small" id="btnGenProps">Regenerar adereços</button> <span class="muted">Regenerar recria a lista e zera os estados dos objetos.</span>';
+  }
+  html += "<h3>3) Cenários — foto do cenário vazio (sem personagens)</h3>";
+  html += b.scenarios.map((s, i) =>
+    '<div class="scene' + (s.done ? " done" : "") + '"><div class="row" style="justify-content:space-between"><h4 style="margin:0">' + esc(s.name) + "</h4>" + stateBadge(s.done) + "</div>" +
+    '<div class="muted" style="margin-top:6px">Cenário vazio (establishing shot):</div><div class="prompt" style="margin-top:4px">' + esc(s.emptyPromptEn || "") + "</div>" +
+    '<div class="muted" style="margin-top:8px">Cenário (prompt original da bíblia):</div><div class="prompt" style="margin-top:4px">' + esc(s.promptEn) + "</div>" +
+    '<div class="row" style="margin-top:8px"><button class="sec small" data-copy-scen-empty="' + i + '">Copiar cenário vazio</button>' +
+    '<button class="sec small" data-copy-scen="' + i + '">Copiar cenário</button>' +
+    '<button class="sec small" data-toggle-scen="' + i + '">' + (s.done ? "Marcar como pendente" : "Marcar foto como gerada") + "</button></div></div>"
+  ).join("");
+  out.innerHTML = html;
+  out.querySelectorAll("[data-copy-portrait]").forEach(btn => btn.addEventListener("click", ()=>{
+    copyText(currentProject().bible.characters[Number(btn.getAttribute("data-copy-portrait"))].portraitPrompt, btn);
+  }));
+  out.querySelectorAll("[data-toggle-portrait]").forEach(btn => btn.addEventListener("click", ()=>{
+    const pr = currentProject(); const c = pr.bible.characters[Number(btn.getAttribute("data-toggle-portrait"))];
+    c.portraitDone = !c.portraitDone; saveState(); renderVisuals();
+  }));
+  const genBtn = $("btnGenProps");
+  if(genBtn) genBtn.addEventListener("click", ()=>{
+    const pr = currentProject(); pr.bible.props = generateProps(pr); saveState(); renderVisuals(); toast("Adereços gerados (" + pr.bible.props.length + " objetos).");
+  });
+  out.querySelectorAll("[data-copy-prop]").forEach(btn => btn.addEventListener("click", ()=>{
+    copyText(currentProject().bible.props[Number(btn.getAttribute("data-copy-prop"))].promptEn, btn);
+  }));
+  out.querySelectorAll("[data-toggle-prop]").forEach(btn => btn.addEventListener("click", ()=>{
+    const pr = currentProject(); const item = pr.bible.props[Number(btn.getAttribute("data-toggle-prop"))];
+    item.done = !item.done; saveState(); renderVisuals();
+  }));
+  out.querySelectorAll("[data-copy-scen-empty]").forEach(btn => btn.addEventListener("click", ()=>{
+    copyText(currentProject().bible.scenarios[Number(btn.getAttribute("data-copy-scen-empty"))].emptyPromptEn, btn);
+  }));
+  out.querySelectorAll("[data-copy-scen]").forEach(btn => btn.addEventListener("click", ()=>{
+    copyText(currentProject().bible.scenarios[Number(btn.getAttribute("data-copy-scen"))].promptEn, btn);
+  }));
+  out.querySelectorAll("[data-toggle-scen]").forEach(btn => btn.addEventListener("click", ()=>{
+    const pr = currentProject(); const s = pr.bible.scenarios[Number(btn.getAttribute("data-toggle-scen"))];
+    s.done = !s.done; saveState(); renderVisuals();
+  }));
+}
+function renderAutomation(){
+  const p = currentProject(); const out = $("automationOut");
+  if(!out) return;
+  if(!p){ out.innerHTML = '<p class="muted">Abra um projeto para preparar a automação dele.</p>'; return; }
+  ensureAutomation(p);
+  const key = getApiKey();
+  const est = automationEstimate(p);
+  const queue = p.automation.queue || [];
+  const doneCount = queue.filter(q => q.status === "gerado").length;
+  let html = '<div class="note"><b>Segurança da chave:</b> a chave abaixo fica salva <b>somente no localStorage deste navegador</b>, separada dos projetos — ela <b>não</b> entra no Backup (JSON) nem no .md. <b>Nunca</b> cole esta chave em código que vai para o GitHub. Na publicação com automação de verdade, o certo é guardar a chave como <b>variável de ambiente</b> na Vercel e chamar a API por uma <b>função serverless</b> (o desenho está no README).</div>';
+  html += '<label>Sua chave de API do Google AI Studio (Gemini) — opcional, só neste navegador</label>' +
+    '<div class="row"><input type="password" id="inApiKey" placeholder="Cole a chave aqui (ela não sai deste navegador)" value="' + esc(key) + '" autocomplete="off" style="flex:1;min-width:220px">' +
+    '<button class="sec small" id="btnSaveKey">Salvar chave neste navegador</button>' +
+    (key ? '<button class="danger small" id="btnClearKey">Remover chave</button>' : "") + "</div>";
+  if(key){
+    html += '<div class="note" style="margin-top:12px"><b>Chave detectada.</b> A chamada automática via API será habilitada na <b>etapa de publicação</b>, com função serverless (Vercel Functions) — <b>nesta versão portátil nenhuma chamada de API é feita</b> e nenhum crédito é gasto. Por enquanto, use a fila manual assistida abaixo.</div>';
+  }
+  html += '<div class="grid2" style="margin-top:4px"><div><label>Modelo de vídeo (para a fila e a estimativa)</label>' +
+    '<select id="selAutoModel">' +
+    Object.keys(AUTO_MODELS).map(k => '<option value="' + k + '"' + (p.automation.videoModel === k ? " selected" : "") + ">" + AUTO_MODELS[k].label + " — " + AUTO_MODELS[k].credits + " créditos/clipe (referência do Flow)</option>").join("") +
+    "</select></div>" +
+    '<div><label>Estimativa da fila atual</label><div class="card" style="margin:0;padding:10px">' +
+    (queue.length ? "<b>" + est.clips + " clipes × " + est.perClip + " = " + est.total + " créditos</b> <span class='muted'>(" + esc(est.modelLabel) + ", referência do Flow; na rota de API a cobrança é separada, por geração, na conta do Google AI Studio)</span>"
+                   : '<span class="muted">Fila vazia — gere as cenas e clique em "Gerar fila de cenas".</span>') +
+    "</div></div></div>";
+  html += '<div class="row" style="margin-top:12px"><button id="btnQueue">Gerar fila de cenas</button>' +
+    '<span class="muted">Monta a fila com todos os prompts de vídeo do projeto, em ordem. Sem chave, a fila funciona no <b>modo manual assistido</b>: copiar o prompt → gerar no Flow → marcar como gerado.</span></div>';
+  if(queue.length){
+    html += '<h3>Fila de geração — ' + doneCount + " de " + queue.length + ' gerados</h3>';
+    html += queue.map((q, i) =>
+      '<div class="scene' + (q.status === "gerado" ? " done" : "") + '"><div class="row" style="justify-content:space-between"><h4 style="margin:0">' + (i+1) + ". Episódio " + q.episode + " · Cena " + esc(q.label) + " — " + esc(q.heading) + "</h4>" + stateBadge(q.status === "gerado") + "</div>" +
+      '<div class="prompt" style="margin-top:8px">' + esc(q.prompt) + "</div>" +
+      '<div class="row" style="margin-top:8px"><button class="sec small" data-copy-q="' + i + '">Copiar prompt</button>' +
+      '<button class="sec small" data-toggle-q="' + i + '">' + (q.status === "gerado" ? "Marcar como pendente" : "Marcar como gerado") + "</button></div></div>"
+    ).join("");
+  }
+  out.innerHTML = html;
+  $("btnSaveKey").addEventListener("click", ()=>{
+    saveApiKey($("inApiKey").value.trim());
+    toast(getApiKey() ? "Chave salva só neste navegador." : "Chave removida.");
+    renderAutomation();
+  });
+  const clearBtn = $("btnClearKey");
+  if(clearBtn) clearBtn.addEventListener("click", ()=>{ clearApiKey(); toast("Chave removida deste navegador."); renderAutomation(); });
+  $("selAutoModel").addEventListener("change", e =>{
+    const pr = currentProject(); pr.automation.videoModel = e.target.value; saveState(); renderAutomation();
+  });
+  $("btnQueue").addEventListener("click", ()=>{
+    const pr = currentProject();
+    if(!pr.scenes || !pr.scenes.length){ toast("Gere as cenas primeiro (aba Cenas & Prompts)."); return; }
+    const q = buildAutomationQueue(pr); saveState(); renderAutomation();
+    toast("Fila gerada com " + q.length + " clipes.");
+  });
+  out.querySelectorAll("[data-copy-q]").forEach(btn => btn.addEventListener("click", ()=>{
+    copyText(currentProject().automation.queue[Number(btn.getAttribute("data-copy-q"))].prompt, btn);
+  }));
+  out.querySelectorAll("[data-toggle-q]").forEach(btn => btn.addEventListener("click", ()=>{
+    const pr = currentProject(); const item = pr.automation.queue[Number(btn.getAttribute("data-toggle-q"))];
+    item.status = item.status === "gerado" ? "pendente" : "gerado"; saveState(); renderAutomation();
+  }));
+}
+function renderScenes(){
+  const p = currentProject(); const out = $("sceneOut");
+  if(!p || !p.scenes || !p.scenes.length){ out.innerHTML = '<p class="muted">Nenhuma cena gerada ainda. Gere a bíblia primeiro (aba Roteiro) e depois as cenas do episódio.</p>'; return; }
+  out.innerHTML = p.scenes.map((s, idx) =>
+    '<div class="scene"><div class="row" style="justify-content:space-between"><h4>Episódio ' + s.episode + " · Cena " + esc(s.label) + " — " + esc(s.heading) + "</h4>" +
+    '<button class="sec small" data-copy="' + idx + '">Copiar prompt</button></div>' +
+    '<div class="muted" style="margin-bottom:6px">Fala única do clipe: \u201C' + esc(s.line) + "\u201D</div>" +
+    '<div class="prompt">' + esc(s.prompt) + "</div></div>"
+  ).join("");
+  out.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", ()=>{
+    const s = currentProject().scenes[Number(btn.getAttribute("data-copy"))];
+    copyText(s.prompt, btn);
+  }));
+}
+function renderCaption(){
+  const p = currentProject(); const out = $("captionOut");
+  if(!p || !p.caption){ out.innerHTML = '<p class="muted">Ainda não gerado.</p>'; return; }
+  out.innerHTML = "<h3>" + esc(p.caption.title) + "</h3><p>" + esc(p.caption.description) + "</p><p>" +
+    p.caption.hashtags.map(h => '<span class="badge score">' + esc(h) + "</span>").join(" ") + "</p>" +
+    '<button class="sec small" id="btnCopyCaption">Copiar texto da postagem</button>';
+  $("btnCopyCaption").addEventListener("click", e => copyText(p.caption.title + "\n\n" + p.caption.description + "\n\n" + p.caption.hashtags.join(" "), e.target));
+}
+function renderCost(){
+  const p = currentProject(); const out = $("costOut");
+  if(!out) return;
+  const perClip = Number($("selModel").value);
+  const mode = $("selTestMode").value;
+  const clipsPerEp = 6; /* 3 beats x A/B */
+  const generated = p && p.scenes ? p.scenes.length : 0;
+  let clips = mode === "teste" ? 1 : mode === "episodio" ? clipsPerEp : clipsPerEp * 5;
+  let label = mode === "teste" ? "Cena teste (cena 1)" : mode === "episodio" ? "1 episódio (6 clipes)" : "Novela inteira (30 clipes)";
+  out.innerHTML = "<table><tr><th>Escopo</th><th>Clipes</th><th>Custo estimado</th></tr>" +
+    "<tr><td>" + label + "</td><td>" + clips + "</td><td><b>" + (clips * perClip) + " créditos</b></td></tr>" +
+    (generated ? "<tr><td>Cenas já geradas neste projeto</td><td>" + generated + "</td><td>" + (generated * perClip) + " créditos se gerar todas</td></tr>" : "") +
+    "</table>";
+}
+
+/* ---------- ações ---------- */
+$("btnPremises").addEventListener("click", ()=>{
+  const genre = $("inGenre").value, theme = $("inTheme").value;
+  const list = generatePremises(genre, theme);
+  window._lastPremises = list;
+  $("premiseList").innerHTML = list.map((pr, i) =>
+    '<div class="scene"><div class="row" style="justify-content:space-between"><h4>' + esc(pr.title) + '</h4><span class="badge score">' + pr.viralScore + '% de chance de viralizar</span></div>' +
+    "<div>" + esc(pr.premise) + '</div><div class="muted" style="margin-top:6px">Gancho: ' + esc(pr.hook) + "</div>" +
+    '<div class="row" style="margin-top:8px"><button class="sec small" data-use="' + i + '">Usar esta premissa</button></div></div>'
+  ).join("");
+  $("premiseList").querySelectorAll("[data-use]").forEach(btn => btn.addEventListener("click", ()=>{
+    const pr = window._lastPremises[Number(btn.getAttribute("data-use"))];
+    if(!$("inTitle").value) $("inTitle").value = pr.title;
+    $("inPremise").value = pr.premise;
+    window._chosenPremise = pr;
+    toast("Premissa aplicada. Agora clique em Criar produção.");
+  }));
+});
+$("btnCreate").addEventListener("click", ()=>{
+  const premise = $("inPremise").value.trim();
+  if(!premise){ toast("Escreva ou escolha uma premissa primeiro."); return; }
+  const chosen = window._chosenPremise || null;
+  const project = {
+    id: "p" + Date.now().toString(36),
+    title: $("inTitle").value.trim() || (chosen ? chosen.title : "Sem título"),
+    format: $("inFormat").value,
+    genre: $("inGenre").value,
+    theme: $("inTheme").value.trim(),
+    premise: premise,
+    viralScore: chosen ? chosen.viralScore : null,
+    premisesChosen: chosen,
+    bible: null, scenes: [], caption: null,
+    createdAt: new Date().toISOString()
+  };
+  state.projects.unshift(project);
+  currentId = project.id;
+  saveState(); renderAll();
+  toast("Produção criada: " + project.title);
+});
+$("btnNew").addEventListener("click", ()=>{ currentId = null; renderAll(); window.scrollTo({top:0, behavior:"smooth"}); });
+$("btnDelete").addEventListener("click", ()=>{
+  const p = currentProject(); if(!p) return;
+  if(!confirm("Apagar o projeto '" + p.title + "'? Isso não tem volta.")) return;
+  state.projects = state.projects.filter(x => x.id !== p.id);
+  currentId = state.projects.length ? state.projects[0].id : null;
+  saveState(); renderAll();
+});
+$("btnBible").addEventListener("click", ()=>{
+  const p = currentProject(); if(!p) return;
+  p.bible = generateBible(p); saveState(); renderBible(); toast("Bíblia gerada.");
+});
+$("btnScenes").addEventListener("click", ()=>{
+  const p = currentProject(); if(!p) return;
+  if(!p.bible){ toast("Gere a bíblia primeiro (aba Roteiro)."); return; }
+  const ep = Number($("selEpisode").value);
+  const fresh = generateScenes(p, ep);
+  p.scenes = (p.scenes || []).filter(s => s.episode !== ep).concat(fresh);
+  p.scenes.sort((a,b)=> a.episode - b.episode || a.id.localeCompare(b.id));
+  saveState(); renderScenes(); renderCost(); toast("Cenas do episódio " + ep + " geradas (" + fresh.length + " clipes).");
+});
+$("btnLint").addEventListener("click", ()=>{
+  const p = currentProject(); const out = $("lintOut");
+  if(!p || !p.scenes || !p.scenes.length){ out.innerHTML = '<p class="muted">Nenhuma cena para verificar.</p>'; return; }
+  const before = runLint(p, false);
+  const bad = before.filter(r => !r.ok);
+  if(!bad.length){ out.innerHTML = '<p><span class="badge ok">Tudo certo</span> <span class="muted">' + before.length + " cena(s) verificadas, nenhum problema encontrado.</span></p>"; return; }
+  const after = runLint(p, true);
+  saveState(); renderScenes(); renderCost();
+  out.innerHTML = bad.map(r => '<div class="scene"><h4>Cena ' + esc(r.label) + '</h4>' +
+    r.issues.map(m => '<div><span class="badge bad">problema</span> <span class="muted">' + esc(m) + "</span></div>").join("") +
+    (after.find(a => a.label === r.label && a.fixes && a.fixes.length) ? after.find(a => a.label === r.label).fixes.map(f => '<div><span class="badge ok">correção</span> <span class="muted">' + esc(f) + "</span></div>").join("") : "") +
+    "</div>").join("") +
+    '<p class="muted">Correções aplicadas e salvas. Rode o lint de novo para conferir.</p>';
+});
+$("btnCaption").addEventListener("click", ()=>{
+  const p = currentProject(); if(!p) return;
+  p.caption = generateCaption(p); saveState(); renderCaption(); toast("Texto da postagem gerado.");
+});
+$("btnExportMd").addEventListener("click", ()=>{
+  const p = currentProject(); if(!p) return;
+  download(p.title.replace(/[^\wÀ-ÿ -]/g,"").trim().replace(/\s+/g,"-").toLowerCase() + ".md", projectToMarkdown(p), "text/markdown;charset=utf-8");
+});
+$("selModel").addEventListener("change", renderCost);
+$("selTestMode").addEventListener("change", renderCost);
+$("tabs").querySelectorAll("button").forEach(btn => btn.addEventListener("click", ()=>{
+  $("tabs").querySelectorAll("button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  ["roteiro","visuais","cenas","lint","capa","entrega","automacao"].forEach(t => { $("tab-" + t).style.display = t === btn.getAttribute("data-tab") ? "block" : "none"; });
+}));
+$("fileImportMd").addEventListener("change", e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const text = String(reader.result || "");
+    const titleMatch = text.match(/^#\s+(.+)$/m);
+    const title = titleMatch ? titleMatch[1].trim() : file.name.replace(/\.md$/i,"");
+    const paragraphs = text.split(/\n\s*\n/).map(s => s.replace(/^#+\s+.*$/gm,"").trim()).filter(s => s.length > 30);
+    const project = {
+      id: "p" + Date.now().toString(36), title: title, format: "Novelinha",
+      genre: $("inGenre") ? $("inGenre").value : "Drama de família", theme: "",
+      premise: (paragraphs[0] || text.slice(0, 400)).slice(0, 1200),
+      viralScore: null, premisesChosen: null, bible: null, scenes: [], caption: null,
+      createdAt: new Date().toISOString(), importedScript: text
+    };
+    state.projects.unshift(project); currentId = project.id;
+    saveState(); renderAll(); toast("Roteiro importado: " + title);
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+$("btnExportAll").addEventListener("click", ()=> download("estudio-novelinhas-backup.json", JSON.stringify(state, null, 2), "application/json"));
+$("fileRestore").addEventListener("change", e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{ try{ const parsed = JSON.parse(String(reader.result)); if(parsed && Array.isArray(parsed.projects)){ state = parsed; currentId = state.projects.length ? state.projects[0].id : null; saveState(); renderAll(); toast("Backup restaurado."); } else toast("Arquivo inválido."); }catch(err){ toast("Não consegui ler esse backup."); } };
+  reader.readAsText(file); e.target.value = "";
+});
+
+/* ---------- início ---------- */
+renderGenres();
+if(state.projects.length) currentId = state.projects[0].id;
+renderAll();
+</script>
+</body>
+</html>

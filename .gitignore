@@ -1,0 +1,16 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+
+# Dependências e builds (o app é estático e não precisa disso,
+# mas fica a proteção caso o projeto cresça)
+node_modules/
+dist/
+
+# Arquivos locais
+*.log
+.env
