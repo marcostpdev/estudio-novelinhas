@@ -1,23 +1,45 @@
-# Estúdio de Novelinhas — versão portátil (v2)
+# Estúdio de Novelinhas — versão portátil (v3, com IA)
 
-Um app web **estático** (HTML, CSS e JavaScript puro, sem servidor e sem etapa de build) para criar novelinhas: premissas, roteiro, fichas de personagens, cenas e prompts prontos para colar no Google Flow. A **v2** adiciona os módulos de **geração visual** (retratos de referência, adereços e cenários vazios) e a **preparação para automação de vídeo** (fila de cenas + rota de API oficial, sem login/senha do Flow — entenda o porquê na seção "Automação de vídeo").
+Um app web **estático** (HTML, CSS e JavaScript puro, sem servidor e sem etapa de build) para criar novelinhas: premissas, bíblia da história, cenas e prompts prontos para colar no Google Flow. A **v3** liga a **IA de verdade**: o app chama a API do **Google AI Studio (Gemini)** direto do navegador, usando **a sua própria chave gratuita**, e gera premissas, bíblia, roteiro de cenas, correções e textos de postagem sob medida para a sua história — parecido com trabalhar com um assistente de IA, mas no seu endereço e sob o seu controle.
 
 É um projeto do **Marcos**. Esta versão portátil roda igual em qualquer hospedagem estática gratuita — GitHub Pages, Vercel, Netlify ou Cloudflare Pages — e também direto do arquivo, no seu computador.
 
-> **Importante:** nesta versão, os projetos ficam salvos no **navegador** (localStorage) do aparelho onde você usa. Se limpar os dados do navegador, os projetos somem — use o botão **Backup (JSON)** no topo do app para guardar uma cópia e **Restaurar backup** para recuperar. A geração de textos é feita por **modelos locais (templates)** embutidos no app, não por uma IA na nuvem.
+> **Como a IA funciona aqui:** não há servidor. O navegador chama a API do Gemini usando a chave que **você** cola nas **Configurações da IA** do app. A chave fica salva **somente no localStorage do seu navegador**, numa chave separada (`en_gemini_key`): ela **não** está no código, **não** vai para o repositório, **não** entra no Backup (JSON) nem no `.md` exportado. Sem chave, o app continua funcionando com os **modelos locais (templates)** da v2 como reserva — mas a geração completa é com a IA conectada.
+
+> **Seus projetos** ficam salvos no **navegador** (localStorage) do aparelho onde você usa. Se limpar os dados do navegador, os projetos somem — use o botão **Backup (JSON)** no topo do app para guardar uma cópia e **Restaurar backup** para recuperar. Projetos criados na v1/v2 continuam abrindo normalmente na v3, e uma chave salva na v2 é migrada automaticamente.
+
+## Como conectar a sua chave gratuita do Google AI Studio
+
+Leva uns 2 minutos, uma única vez por navegador:
+
+1. Abra **aistudio.google.com/apikey** e entre com a sua conta do Google.
+2. Clique em **"Create API key"** (Criar chave de API). O Google gera a chave na hora, de graça.
+3. Copie a chave.
+4. No Estúdio, clique em **Configurações da IA** (no topo da página).
+5. Cole a chave no campo, escolha o modelo (**gemini-2.5-flash** é o padrão, rápido; **gemini-2.5-pro** é mais lento e capricha mais) e clique em **Salvar**.
+6. Clique em **Testar conexão**. Se aparecer "Conexão OK", está tudo pronto: os botões de gerar passam a usar a IA.
+
+Pronto. Daí em diante, **Gerar 3 premissas**, **Gerar fichas, cenários e roteiro**, **Gerar cenas do episódio**, **Corrigir problemas com IA** e **Gerar título, descrição e hashtags** usam a IA com a sua chave.
+
+### Limites do plano gratuito
+
+- O plano gratuito do Google AI Studio tem **limites de uso por minuto e por dia** (variam por modelo; o Flash costuma ser generoso). Se o app mostrar um aviso de **limite atingido (erro 429)**, não é defeito: aguarde um ou dois minutos e tente de novo — a cota renova sozinha.
+- A cota é **da sua conta** no AI Studio e é separada dos créditos do Google Flow. Gerar textos aqui **não gasta créditos do Flow**.
+- Erros comuns têm mensagem clara no app: chave inválida (confira se copiou a chave inteira), modelo não encontrado (troque o modelo nas configurações) e falha de rede (verifique a internet).
+- Cuide da sua chave como cuida de uma senha: ela fica só no seu navegador, mas qualquer pessoa com acesso a esse navegador consegue vê-la nas configurações. Se desconfiar de vazamento, apague a chave no AI Studio e crie outra.
 
 ## O que o app faz
 
-- **Projetos**: criar, listar e apagar novelinhas (título, gênero, formato, tema/premissa).
-- **Premissas**: gera 3 sugestões por gênero (Traição, Segredo de herança, Drama de família e outros) com score de viralização.
-- **Roteiro (bíblia)**: fichas de personagens com descrição física padronizada em inglês — repetida palavra por palavra em todos os prompts, para manter o mesmo rosto/figurino —, cenários e roteiro resumido de 5 episódios com gancho.
-- **Cenas e prompts — receita anti-erro**: 1 ação por clipe, no máximo 1 fala curta (~12 palavras), estado inicial explícito, trava negativa de continuidade ("neste clipe ele nunca...") e divisão automática de beats em clipes A/B. Prompt em inglês com falas em português e botão **Copiar prompt** por cena.
-- **Lint/correção**: verifica as cenas e aponta/corrige fala dupla, fala longa demais, sequência de ações e contradição de adereço.
-- **Geração visual (v2)**: na aba **Visuais**, cada personagem ganha um **prompt de retrato de referência** (com a âncora física completa) para travar o rosto; a história ganha uma lista de **adereços/objetos-chave** (documento, chave, envelope, teste de gravidez…), cada um com função na história e **prompt de foto do objeto isolado** (fundo neutro, sem pessoas, sem marcas); e cada cenário ganha um **prompt de cenário vazio** (establishing shot, sem personagens). Tudo com botão de copiar e estado **pendente/gerado** por item.
-- **Capa & postagem**: gera título de postagem, descrição e 5 hashtags.
+- **Projetos**: criar, listar e apagar novelinhas (título, gênero, formato, tema/premissa). Importa um roteiro `.md` como novo projeto.
+- **Premissas com IA**: gera 3 sugestões a partir do gênero e do seu tema/ideia, cada uma com título, gancho do episódio 1 e **score de viralização (0–100) com a justificativa em 1 linha**. Sem chave, usa os modelos locais por gênero (Traição, Segredo de herança, Drama de família e outros).
+- **Bíblia com IA**: personagens (nome, papel, idade, personalidade, voz e **descrição física fixa em inglês — a âncora, repetida palavra por palavra em todos os prompts**, com figurino), cenários, adereços com função na história e a estrutura de **5 episódios** com título, resumo e gancho de cada um.
+- **Cenas e prompts — receita anti-erro**: as cenas geradas com IA seguem a receita que evita os erros clássicos de geração de vídeo: **1 ação por clipe**, **no máximo 1 fala curta (~12 palavras)**, **estado inicial explícito**, **trava negativa de continuidade** ("neste clipe ele nunca...") e **divisão automática em clipes A/B** quando um momento tem 2 ações ou 2 falas. Cada cena traz **prompt de foto** (primeiro frame), **prompt de vídeo** para o Google Flow/Veo, fala, personagens e cenário, com botão **Copiar** em tudo.
+- **Lint/correção**: o lint local verifica as cenas e aponta/corrige fala dupla, fala longa demais, sequência de ações e contradição de adereço. O botão **Corrigir problemas com IA** reescreve o prompt de cada cena com problema usando a IA, mantendo história, personagens e formato.
+- **Geração visual**: na aba **Visuais**, cada personagem tem um **prompt de retrato de referência** (com a âncora completa) para travar o rosto; cada adereço tem **prompt de foto do objeto isolado** (fundo neutro, sem pessoas, sem marcas); cada cenário tem um **prompt de cenário vazio** (sem personagens). Tudo com estado **pendente/gerado** por item.
+- **Capa & postagem**: título chamativo, descrição e **5 hashtags** gerados com IA, mais **prompts de capa em 9:16, 16:9 e 1:1**.
 - **Custos**: estimativa por modelo do Google Flow (Lite 10, Fast 20, Quality 100 créditos por clipe), com modo teste (gerar só a cena 1 primeiro e aprovar antes do lote).
-- **Automação (preparação, v2)**: na aba **Automação (API)**, o app monta a **fila de cenas** do projeto em ordem, com estimativa de custo por modelo de vídeo (Veo), para gerar no **modo manual assistido** (copiar prompt → gerar → marcar como gerado). A chamada automática via API oficial fica preparada para a etapa de publicação — ver a seção "Automação de vídeo" abaixo.
-- **Exportar/Importar**: baixa o projeto completo em `.md` (agora incluindo retratos, adereços, cenários e a fila de automação) e importa um roteiro `.md` para criar um projeto.
+- **Automação (fila de cenas)**: a aba **Automação (API)** monta a **fila de cenas** do projeto em ordem, com estimativa de custo por modelo de vídeo, para o **modo manual assistido** (copiar prompt → gerar no Flow → marcar como gerado).
+- **Exportar/Importar**: baixa o projeto completo em `.md` (premissas, fichas, retratos, adereços, cenários, cenas com prompts de foto e vídeo, capas, postagem e a fila) e importa um roteiro `.md` para criar um projeto. Backup e restauração em JSON pelo topo do app.
 
 ## Geração visual (retratos, adereços e cenários)
 
@@ -37,34 +59,7 @@ O app não gera as imagens por dentro (versão estática, sem servidor): ele pre
 2. **O Google bloqueia**: login automatizado esbarra em verificação em duas etapas, captcha e checagens de dispositivo. Na prática, quebra toda hora.
 3. **Risco para a conta**: insistir em login automatizado pode travar ou sinalizar a sua conta do Google — justamente a conta que tem os créditos do Flow.
 
-### As duas rotas de automação que fazem sentido
-
-**Rota A — Agente local (futuro), para usar os créditos do Flow**
-Um programinha rodando **no seu computador**, com você logado no seu navegador, operando o Flow por você (colar prompt → gerar → baixar). É assim que a automação com a sua assinatura/créditos do Flow pode funcionar um dia, porque o login continua sendo o seu, no seu aparelho. Fica como fase futura deste projeto.
-
-**Rota B — API oficial (Veo/Gemini), preparada nesta v2**
-O Google oferece acesso oficial por API (chave criada no **Google AI Studio**). Atenção: **a cobrança da API é separada** da assinatura e dos créditos do Flow — paga-se por geração, direto na conta do Google AI Studio, conforme a tabela do Google. Nada de senha: é uma **chave de API**, feita para programas usarem.
-
-O que a v2 já faz nessa rota:
-
-- Aba **Automação (API)** com campo para a chave do Google AI Studio, salva **somente no localStorage do seu navegador** (separada dos projetos: ela **não** entra no Backup JSON nem no `.md` exportado).
-- Seletor de modelo de vídeo (Veo 3.1 Quality/Fast/Lite) com **estimativa de custo** da fila.
-- Botão **"Gerar fila de cenas"**: monta a fila ordenada de prompts do projeto. **Sem chave**, a fila roda no **modo manual assistido** (copiar → gerar no Flow → marcar como gerado). **Com chave**, o app apenas avisa que a chamada automática será habilitada na etapa de publicação — **nesta versão nenhuma chamada de API é feita**.
-
-### O que muda na publicação para ligar a Rota B
-
-Chave de API **nunca** deve ficar no código que vai para o GitHub nem ser chamada direto do navegador. O desenho certo, quando formos publicar:
-
-```
-Navegador (este app)  →  função serverless do projeto (Vercel Functions, ex.: /api/gerar-video)
-                              │  lê a chave da variável de ambiente GEMINI_API_KEY
-                              ▼
-                         API oficial do Google (Veo/Gemini)
-```
-
-- A chave vai cadastrada como **variável de ambiente** nas configurações do projeto na Vercel (Environment Variables) — não no código, não no repositório.
-- A função serverless recebe o prompt, chama a API oficial no servidor e devolve o resultado.
-- No código do app, o ponto de integração já está marcado: procure por `TODO(automação-api)` e pela função `callVeoApiTODO` no `index.html`.
+Repare que a **chave de API do AI Studio é diferente de senha**: ela foi feita para programas usarem, pode ser apagada e recriada a qualquer momento no AI Studio, e é ela que a v3 usa — só para gerar **textos**. A geração de **vídeo** continua manual assistida pela fila de cenas (ou, no futuro, por um agente local rodando no seu computador, com você logado no seu navegador).
 
 ## Como rodar no seu computador
 
@@ -94,7 +89,7 @@ Você precisa de uma conta gratuita no GitHub (github.com).
 7. Aguarde 1–2 minutos. Seu site estará no ar em um endereço como:
    `https://SEU-USUARIO.github.io/estudio-novelinhas/`
 
-Pronto: hospedagem e endereço gratuitos, para sempre, enquanto o repositório existir.
+Pronto: hospedagem e endereço gratuitos, para sempre, enquanto o repositório existir. **Para atualizar da v2 para a v3, basta substituir os arquivos no repositório pelos desta pasta** — os projetos salvos no navegador de quem usa o site não são afetados.
 
 ## Como publicar grátis na Vercel
 
@@ -109,7 +104,7 @@ Você precisa de uma conta gratuita na Vercel (vercel.com) — dá para entrar c
 **Jeito 2 — arrastar a pasta:**
 1. Na Vercel, use a opção de importar/deploy e arraste esta pasta quando ela pedir os arquivos do projeto.
 
-Toda vez que você atualizar os arquivos no GitHub, a Vercel republica o site sozinha.
+Toda vez que você atualizar os arquivos no GitHub, a Vercel republica o site sozinha — inclusive esta atualização para a v3.
 
 ## Domínio: o que é grátis e o que é pago
 
@@ -130,11 +125,12 @@ estudio-novelinhas-portatil/
 
 Tudo mora no `index.html`, organizado em blocos comentados:
 
-- **Modelos locais**: o objeto `GENRES` (gêneros, premissas, papéis e cenários) e as listas de nomes/âncoras — adicione gêneros e templates novos ali.
-- **Receita anti-erro**: a função `generateScenes` monta os clipes e `buildPrompt` monta o texto final do prompt.
-- **Lint**: as funções `lintScene`, `fixScene` e `runLint` — adicione regras novas seguindo o mesmo padrão (detectar → corrigir → relatar).
-- **Geração visual**: `buildPortraitPrompt` (retratos), `generateProps` + `PROP_SETS`/`PROP_KEYWORDS` (adereços por gênero e por palavras-chave da premissa) e `buildEmptyScenarioPrompt` (cenários vazios). A função `ensureVisuals` preenche esses campos em projetos criados na v1.
-- **Automação**: `buildAutomationQueue` monta a fila, `automationEstimate` calcula o custo, e `callVeoApiTODO` é o ponto único (marcado com `TODO(automação-api)`) onde a chamada real entrará na etapa de publicação, via função serverless.
-- **Interface**: as funções `render*` desenham cada aba (`renderVisuals` e `renderAutomation` são as da v2); as ações estão nos `addEventListener` no bloco final.
+- **Cliente de IA (v3)**: `geminiGenerate` (a chamada à API do Gemini com a chave do usuário), `geminiJson`/`extractJson` (respostas em JSON com parsing defensivo) e os geradores `aiGeneratePremises`, `aiGenerateBible`, `aiGenerateScenes`, `aiFixScenePrompt` e `aiGenerateCaption`. Eles devolvem os **mesmos formatos de dados da v2**, então telas, lint e exportação não mudam. A chave e o modelo ficam em `getApiKey`/`getGeminiModel` (localStorage, chaves `en_gemini_key` e `en_gemini_model`).
+- **Modelos locais (reserva)**: o objeto `GENRES` (gêneros, premissas, papéis e cenários) e as listas de nomes/âncoras — usados quando não há chave ou quando a IA falha.
+- **Receita anti-erro**: `buildPrompt` (templates) e `buildScenePrompt` (cenas da IA) montam o prompt final no mesmo formato; `generateScenes` é a versão por templates.
+- **Lint**: as funções `lintScene`, `fixScene` e `runLint` (regras locais) e o botão **Corrigir problemas com IA** (reescrita pela IA).
+- **Geração visual**: `buildPortraitPrompt` (retratos), `generateProps` + `PROP_SETS`/`PROP_KEYWORDS` (adereços da reserva local) e `buildEmptyScenarioPrompt` (cenários vazios). A função `ensureVisuals` preenche esses campos em projetos criados na v1.
+- **Automação**: `buildAutomationQueue` monta a fila, `automationEstimate` calcula o custo, e `callVeoApiTODO` marca o ponto onde a geração de vídeo via API entraria no futuro.
+- **Interface**: as funções `render*` desenham cada aba; `renderAIStatus` cuida do selo "IA conectada" e do aviso de chave; as ações estão nos `addEventListener`.
 
-Ideias naturais para o futuro: o agente local da Rota A (automação no seu computador usando seus créditos do Flow), ligar a Rota B na publicação (Vercel Functions + variável de ambiente), editar cenas na tela, salvar fichas no banco de elenco para reaproveitar entre novelas e gerar a capa em imagem (canvas).
+Ideias naturais para o futuro: o agente local (automação no seu computador usando seus créditos do Flow), geração de vídeo via API oficial (Veo, com cobrança separada por geração), editar cenas na tela, salvar fichas no banco de elenco para reaproveitar entre novelas e gerar a capa em imagem (canvas).

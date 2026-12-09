@@ -64,12 +64,14 @@
 </head>
 <body>
 <header>
-  <div class="logo">🎬</div>
+  <div class="logo">▶</div>
   <div>
     <h1>Estúdio de Novelinhas</h1>
-    <div class="sub">Versão portátil v2 — seus projetos ficam salvos neste navegador</div>
+    <div class="sub">Versão portátil v3 — com IA (Gemini) · seus projetos ficam salvos neste navegador</div>
   </div>
   <div class="spacer"></div>
+  <span class="badge warn" id="aiStatus">IA não conectada</span>
+  <button class="sec small" id="btnSettings" title="Configurar a chave de IA (Google AI Studio)">Configurações da IA</button>
   <button class="sec small" id="btnExportAll" title="Baixar todos os projetos em JSON">Backup (JSON)</button>
   <label class="sec" style="margin:0">
     <span style="display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--text)">Restaurar backup</span>
@@ -94,6 +96,41 @@
   </aside>
 
   <main id="main">
+    <div id="aiBanner"></div>
+
+    <!-- Configurações da IA -->
+    <section id="panelSettings" style="display:none">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Configurações da IA (Google AI Studio / Gemini)</h2>
+          <button class="sec small" id="btnCloseSettings">Fechar</button>
+        </div>
+        <p class="muted">O Estúdio gera premissas, bíblia, cenas, correções e textos de postagem com a IA do Google (Gemini), usando <b>a sua própria chave gratuita</b> do Google AI Studio. A chave fica salva <b>somente neste navegador</b> — ela nunca vai para o código, para o repositório, para o Backup (JSON) ou para o .md exportado.</p>
+        <h3>Como pegar a sua chave gratuita (2 minutos)</h3>
+        <ol class="muted" style="line-height:1.7;margin-top:4px">
+          <li>Abra <b>aistudio.google.com/apikey</b> e entre com a sua conta do Google.</li>
+          <li>Clique em <b>"Create API key"</b> (Criar chave de API) e copie a chave gerada.</li>
+          <li>Cole a chave no campo abaixo, clique em <b>Salvar</b> e depois em <b>Testar conexão</b>.</li>
+        </ol>
+        <label>Sua chave de API do Google AI Studio</label>
+        <input type="password" id="setApiKey" placeholder="Cole aqui a sua chave" autocomplete="off">
+        <label>Modelo de IA</label>
+        <select id="setModel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (rápido — padrão)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (mais qualidade, mais lento)</option>
+        </select>
+        <label>Ou outro modelo (opcional — se preencher, vale este)</label>
+        <input id="setModelCustom" placeholder="Ex.: gemini-2.5-flash">
+        <div class="row" style="margin-top:12px">
+          <button id="btnSaveSettings">Salvar</button>
+          <button class="blue" id="btnTestKey">Testar conexão</button>
+          <button class="danger" id="btnRemoveKey">Remover chave</button>
+        </div>
+        <div id="setKeyStatus" style="margin-top:10px"></div>
+        <p class="muted">Sem chave, o app continua funcionando com os <b>modelos locais (templates)</b> como reserva — mas a geração completa é com a IA conectada. O plano gratuito do AI Studio tem limites de uso por minuto e por dia: se aparecer um aviso de limite (erro 429), aguarde um pouco e tente de novo.</p>
+      </div>
+    </section>
+
     <!-- Painel de criação -->
     <section id="panelCreate">
       <div class="card">
@@ -187,9 +224,12 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <h3 style="margin:0">Lint / Correção automática</h3>
-            <button id="btnLint">Rodar lint em todas as cenas</button>
+            <div class="row">
+              <button id="btnLint">Rodar lint em todas as cenas</button>
+              <button class="blue" id="btnLintAI">Corrigir problemas com IA</button>
+            </div>
           </div>
-          <p class="muted">Aponta e corrige: fala dupla, fala longa demais, sequência de ações no mesmo clipe e contradição de adereço (ex.: personagem “coloca” algo que o estado inicial diz que ele já está usando).</p>
+          <p class="muted">Aponta e corrige: fala dupla, fala longa demais, sequência de ações no mesmo clipe e contradição de adereço (ex.: personagem “coloca” algo que o estado inicial diz que ele já está usando). O botão local corrige com regras fixas; o botão <b>Corrigir problemas com IA</b> reescreve o prompt de cada cena com problema usando a IA conectada (precisa da chave nas Configurações da IA).</p>
           <div id="lintOut"></div>
         </div>
       </div>
@@ -239,8 +279,9 @@
 
       <div id="tab-automacao" style="display:none">
         <div class="card">
-          <h3 style="margin-top:0">Automação de vídeo — preparação (API oficial)</h3>
-          <p class="muted"><b>Por que não existe campo de login/senha do Google Flow aqui?</b> Porque não seria seguro nem confiável: um site estático não guarda senha com segurança, o Google bloqueia login automatizado (verificação em duas etapas, captcha) e tentar automatizar o login pode travar a sua conta. A automação com os créditos da sua conta do Flow só é viável com um <b>agente local rodando no seu computador</b> — isso fica como fase futura. Nesta versão, a automação é preparada pela <b>rota oficial de API</b> (Google AI Studio / Veo) e pela <b>fila manual assistida</b> abaixo.</p>
+          <h3 style="margin-top:0">Automação de vídeo — fila de cenas</h3>
+          <p class="muted"><b>Por que não existe campo de login/senha do Google Flow aqui?</b> Porque não seria seguro nem confiável: um site estático não guarda senha com segurança, o Google bloqueia login automatizado (verificação em duas etapas, captcha) e tentar automatizar o login pode travar a sua conta. A automação com os créditos da sua conta do Flow só é viável com um <b>agente local rodando no seu computador</b> — isso fica como fase futura.</p>
+          <p class="muted">Na <b>v3</b>, a IA de <b>texto</b> (premissas, bíblia, cenas, correção e postagem) já funciona de verdade com a sua chave do Google AI Studio — configure em <b>Configurações da IA</b>, no topo da página (a chave abaixo é a mesma). A geração de <b>vídeo</b> continua pela <b>fila manual assistida</b>: copiar o prompt → gerar no Flow → marcar como gerado.</p>
           <div id="automationOut"></div>
         </div>
       </div>
@@ -252,13 +293,20 @@
 <script>
 "use strict";
 /* ============================================================
-   Estúdio de Novelinhas — versão portátil (100% local)
-   Dados em localStorage. Geração por modelos locais (templates).
+   Estúdio de Novelinhas — versão portátil v3 (com IA real)
+   Dados em localStorage. Geração principal: IA do Google AI
+   Studio (Gemini), chamada direto do navegador com a chave do
+   próprio usuário. Modelos locais (templates) ficam de reserva.
    ============================================================ */
 const LS_KEY = "estudioNovelinhasPortatil_v1";
 /* A chave de API fica FORA do estado (state): assim ela nunca entra no
-   Backup (JSON) nem no .md exportado. Vive só neste navegador. */
-const APIKEY_LS = "estudioNovelinhasPortatil_apiKey_v2";
+   Backup (JSON) nem no .md exportado. Vive só neste navegador, numa
+   chave separada do localStorage. A constante _OLD é a chave usada
+   na v2 — serve só para migrar uma chave já salva para a nova. */
+const APIKEY_LS = "en_gemini_key";
+const APIKEY_LS_OLD = "estudioNovelinhasPortatil_apiKey_v2";
+const GEMINI_MODEL_LS = "en_gemini_model";
+const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 
 /* ---------- utilidades ---------- */
 function $(id){ return document.getElementById(id); }
@@ -534,28 +582,352 @@ function ensureVisuals(p){
 }
 
 /* ============================================================
-   AUTOMAÇÃO DE VÍDEO (preparação — rota API oficial)
+   IA (Google AI Studio / Gemini) + AUTOMAÇÃO DE VÍDEO
    - NENHUM login/senha do Google Flow é pedido ou guardado.
-   - A chave de API (Google AI Studio) fica só no localStorage
-     deste navegador, fora do estado e fora dos backups.
-   - Sem chave: fila manual assistida (copiar → marcar gerado).
-   - Com chave: NENHUMA chamada é feita nesta versão. A chamada
-     automática entra na etapa de publicação, via função
-     serverless (Vercel Functions) — ver callVeoApiTODO abaixo
-     e a seção de automação do README.
+   - A chave de API (Google AI Studio) é do próprio usuário, fica
+     só no localStorage deste navegador (chave separada
+     "en_gemini_key"), fora do estado e fora dos backups/.md.
+   - v3: a IA de TEXTO é chamada de verdade, direto do navegador
+     (a API do Gemini aceita fetch do navegador com a chave no
+     header x-goog-api-key): premissas, bíblia, cenas, correção
+     com IA e textos de postagem.
+   - A geração de VÍDEO continua na fila manual assistida
+     (copiar → gerar no Flow → marcar gerado). Ver callVeoApiTODO.
    ============================================================ */
 const AUTO_MODELS = {
   quality: { label: "Veo 3.1 Quality", credits: 100 },
   fast:    { label: "Veo 3.1 Fast",    credits: 20 },
   lite:    { label: "Veo 3.1 Lite",    credits: 10 }
 };
-function getApiKey(){ try{ return localStorage.getItem(APIKEY_LS) || ""; }catch(e){ return ""; } }
+function getApiKey(){
+  try{
+    let k = localStorage.getItem(APIKEY_LS) || "";
+    if(!k){
+      /* Migração suave: chave salva na v2 vai para a chave nova da v3. */
+      const old = localStorage.getItem(APIKEY_LS_OLD) || "";
+      if(old){ localStorage.setItem(APIKEY_LS, old); localStorage.removeItem(APIKEY_LS_OLD); k = old; }
+    }
+    return k;
+  }catch(e){ return ""; }
+}
 function saveApiKey(key){
   try{
     if(key) localStorage.setItem(APIKEY_LS, key); else localStorage.removeItem(APIKEY_LS);
   }catch(e){}
 }
 function clearApiKey(){ saveApiKey(""); }
+function getGeminiKey(){ return getApiKey(); }
+function saveGeminiKey(key){ saveApiKey(key); }
+function hasGeminiKey(){ return !!getApiKey(); }
+function getGeminiModel(){ try{ return localStorage.getItem(GEMINI_MODEL_LS) || GEMINI_DEFAULT_MODEL; }catch(e){ return GEMINI_DEFAULT_MODEL; } }
+function saveGeminiModel(m){ try{ if(m) localStorage.setItem(GEMINI_MODEL_LS, String(m).trim()); }catch(e){} }
+
+/* ---------- cliente Gemini (fetch direto do navegador) ---------- */
+function aiError(message){ const e = new Error(message); e.friendly = true; return e; }
+function geminiHttpError(status, detail){
+  if(status === 400) return aiError("A IA recusou o pedido (erro 400)" + (detail ? ": " + detail : "") + ". Confira o modelo escolhido nas Configurações da IA.");
+  if(status === 401 || status === 403) return aiError("Chave de API inválida ou sem permissão (erro " + status + "). Confira a chave nas Configurações da IA — ela precisa ser uma chave do Google AI Studio.");
+  if(status === 404) return aiError("Modelo de IA não encontrado (erro 404). Troque o modelo nas Configurações da IA (ex.: gemini-2.5-flash).");
+  if(status === 429) return aiError("Limite do plano gratuito atingido (erro 429). Aguarde um ou dois minutos e tente de novo — a cota gratuita renova sozinha.");
+  if(status >= 500) return aiError("O serviço de IA está indisponível no momento (erro " + status + "). Tente de novo em instantes.");
+  return aiError("A IA respondeu com um erro inesperado (HTTP " + status + ")" + (detail ? ": " + detail : "") + ".");
+}
+async function geminiGenerate(opts){
+  const key = getApiKey();
+  if(!key) throw aiError("Nenhuma chave de IA configurada. Abra as Configurações da IA e cole a sua chave gratuita do Google AI Studio.");
+  const model = (opts && opts.model) || getGeminiModel();
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+  const generationConfig = { temperature: (opts && typeof opts.temperature === "number") ? opts.temperature : 0.8, maxOutputTokens: 8192 };
+  if(opts && opts.json) generationConfig.responseMimeType = "application/json";
+  let resp;
+  try{
+    resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: String((opts && opts.prompt) || "") }] }], generationConfig: generationConfig })
+    });
+  }catch(e){
+    throw aiError("Falha de rede ao falar com a IA. Verifique a sua internet e tente de novo.");
+  }
+  if(!resp.ok){
+    let detail = "";
+    try{ const errJson = await resp.json(); detail = String((((errJson || {}).error || {}).message) || "").slice(0, 180); }catch(e){}
+    throw geminiHttpError(resp.status, detail);
+  }
+  let data;
+  try{ data = await resp.json(); }catch(e){ throw aiError("A IA respondeu num formato que não consegui ler. Tente de novo."); }
+  const cand = (data && data.candidates && data.candidates[0]) || null;
+  const parts = (cand && cand.content && cand.content.parts) || [];
+  const text = parts.map(p => (p && p.text) || "").join("").trim();
+  if(!text) throw aiError("A IA respondeu vazio desta vez. Tente gerar de novo.");
+  return text;
+}
+function extractJson(text){
+  let t = String(text || "").trim();
+  t = t.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const firstObj = t.indexOf("{"), firstArr = t.indexOf("[");
+  let start = -1;
+  if(firstObj >= 0 && firstArr >= 0) start = Math.min(firstObj, firstArr);
+  else start = Math.max(firstObj, firstArr);
+  if(start < 0) throw aiError("A IA não devolveu um JSON válido. Tente gerar de novo.");
+  const open = t[start];
+  const close = open === "{" ? "}" : "]";
+  const end = t.lastIndexOf(close);
+  if(end <= start) throw aiError("A IA devolveu um JSON incompleto. Tente gerar de novo.");
+  try{ return JSON.parse(t.slice(start, end + 1)); }
+  catch(e){ throw aiError("A IA devolveu um JSON que não consegui interpretar. Tente gerar de novo."); }
+}
+async function geminiJson(prompt, opts){
+  const o = Object.assign({}, opts || {}, { prompt: prompt, json: true });
+  const text = await geminiGenerate(o);
+  return extractJson(text);
+}
+async function testGeminiConnection(){
+  const text = await geminiGenerate({ prompt: "Responda apenas com a palavra: OK", temperature: 0 });
+  return text;
+}
+
+/* ---------- ajuda de interface: botão ocupado ---------- */
+function setBusy(btn, busy, label){
+  if(!btn) return;
+  if(busy){ if(btn.dataset.origText === undefined) btn.dataset.origText = btn.textContent; btn.disabled = true; if(label) btn.textContent = label; }
+  else { btn.disabled = false; if(btn.dataset.origText !== undefined){ btn.textContent = btn.dataset.origText; delete btn.dataset.origText; } }
+}
+async function withBusy(btn, label, fn){ setBusy(btn, true, label); try{ return await fn(); } finally{ setBusy(btn, false); } }
+
+/* ============================================================
+   GERADORES COM IA (v3) — devolvem os MESMOS formatos da v2,
+   para o restante do app (telas, lint, exportação) não mudar.
+   ============================================================ */
+async function aiGeneratePremises(genre, theme){
+  const prompt = [
+    "Você é um roteirista brasileiro especialista em novelinhas curtas para redes sociais (vídeo vertical, episódios curtos) que viralizam.",
+    "Gênero: " + genre + ".",
+    (theme && theme.trim()) ? ("Tema/ideia do autor (use como base, sem copiar palavra por palavra): " + theme.trim()) : "Tema livre, dentro do gênero.",
+    "Crie exatamente 3 premissas DIFERENTES entre si: protagonistas adultos (acima de 25 anos), conflito forte logo no começo e um segredo capaz de sustentar 5 episódios.",
+    "Responda SOMENTE com JSON válido, sem markdown e sem comentários, neste formato exato:",
+    '{"premises":[{"title":"título curto e chamativo","premise":"a premissa em 2 a 4 frases, em português","hook":"o gancho chocante do fim do episódio 1, em 1 frase","viralScore":85,"scoreReason":"justificativa do score em 1 linha"}]}',
+    "viralScore é um número inteiro de 0 a 100."
+  ].join("\n");
+  const data = await geminiJson(prompt, { temperature: 0.9 });
+  const arr = (data && (data.premises || data.premissas)) || [];
+  const list = arr.filter(x => x && x.premise).slice(0, 3).map(x => ({
+    title: String(x.title || "Sem título"),
+    premise: String(x.premise),
+    hook: String(x.hook || x.gancho || ""),
+    viralScore: Math.max(0, Math.min(100, Math.round(Number(x.viralScore) || 75))),
+    scoreReason: String(x.scoreReason || x.motivo || "")
+  }));
+  if(!list.length) throw aiError("A IA respondeu num formato inesperado. Tente gerar de novo.");
+  return list;
+}
+
+async function aiGenerateBible(project){
+  const prompt = [
+    "Você é um roteirista brasileiro especialista em novelinhas curtas para redes sociais. Monte a BÍBLIA completa da história abaixo.",
+    "Título: " + project.title,
+    "Formato: " + project.format + " · Gênero: " + project.genre,
+    "Premissa: " + project.premise,
+    (project.premisesChosen && project.premisesChosen.hook) ? ("Gancho do episódio 1: " + project.premisesChosen.hook) : "",
+    "Regras dos personagens: todos adultos (acima de 25 anos), nomes brasileiros. Para CADA personagem, o campo anchorEn é a descrição física fixa EM INGLÊS, muito detalhada (rosto, cabelo, pele, corpo, idade aparente), que será repetida palavra por palavra em todos os prompts de imagem/vídeo; inclua no anchorEn o figurino completo e termine com: original fictional face of a person who does not exist, not based on any real or famous person, no logos.",
+    "Cenários: 3 ou 4 lugares principais da história, com promptEn = descrição do lugar EM INGLÊS (sem personagens), pronta para gerar imagem.",
+    "Adereços: 3 a 6 objetos-chave da história, cada um com a função dele na trama e objEn = descrição do objeto isolado EM INGLÊS.",
+    "Episódios: exatamente 5, cada um com título, resumo (synopsis) de 2 a 3 frases e um gancho forte no fim (cliffhanger).",
+    "Responda SOMENTE com JSON válido, sem markdown, neste formato exato:",
+    '{"characters":[{"name":"Nome Sobrenome","role":"papel na história","age":"32 anos","personality":"personalidade em 1-2 frases","voice":"descrição da voz em 1 frase","anchorEn":"full physical description in English, ending with the fictional-face note and no logos"}],"scenarios":[{"name":"nome do cenário","promptEn":"place description in English"}],"props":[{"name":"nome do objeto","role":"função do objeto na história","objEn":"single object description in English"}],"episodes":[{"title":"título do episódio","synopsis":"resumo do episódio","cliffhanger":"gancho do fim do episódio"}]}'
+  ].filter(Boolean).join("\n");
+  const data = await geminiJson(prompt, { temperature: 0.85 });
+  const charsIn = (data && (data.characters || data.personagens)) || [];
+  if(!charsIn.length) throw aiError("A IA não devolveu os personagens da bíblia. Tente gerar de novo.");
+  const characters = charsIn.slice(0, 6).map((c, i) => {
+    let anchor = String(c.anchorEn || c.anchor || c.descricaoFisicaEn || "");
+    const costume = String(c.costume || c.figurino || "");
+    if(costume && anchor && anchor.toLowerCase().indexOf(costume.toLowerCase().slice(0, 18)) < 0) anchor = anchor.replace(/\.?\s*$/, "") + ", wearing " + costume;
+    if(anchor && !/no logos/i.test(anchor)) anchor += ", no logos";
+    return {
+      name: String(c.name || c.nome || ("Personagem " + (i + 1))),
+      role: String(c.role || c.papel || ""),
+      age: String(c.age || c.idade || "30 anos (adulto/a, acima de 25 anos)"),
+      personality: String(c.personality || c.personalidade || ""),
+      voice: String(c.voice || c.voz || ""),
+      anchorEn: anchor,
+      portraitPrompt: buildPortraitPrompt(anchor),
+      portraitDone: false
+    };
+  });
+  const scenIn = (data.scenarios || data.cenarios) || [];
+  if(!scenIn.length) throw aiError("A IA não devolveu os cenários da bíblia. Tente gerar de novo.");
+  const scenarios = scenIn.slice(0, 6).map(s => {
+    let en = String(s.promptEn || s.en || s.descricaoEn || "");
+    en = en.replace(/^Vertical 9:16 cinematic photorealistic image of /i, "").replace(/,?\s*no text, no watermark\.?$/i, "");
+    return {
+      name: String(s.name || s.nome || "Cenário"),
+      promptEn: "Vertical 9:16 cinematic photorealistic image of " + en + ", no text, no watermark.",
+      emptyPromptEn: buildEmptyScenarioPrompt(en),
+      done: false
+    };
+  });
+  const epsIn = (data.episodes || data.episodios) || [];
+  const episodes = epsIn.slice(0, 5).map((e, i) => ({
+    number: i + 1,
+    title: String(e.title || e.titulo || ("Episódio " + (i + 1))),
+    synopsis: String(e.synopsis || e.resumo || ""),
+    cliffhanger: String(e.cliffhanger || e.gancho || "")
+  }));
+  while(episodes.length < 5) episodes.push({ number: episodes.length + 1, title: "Episódio " + (episodes.length + 1), synopsis: "", cliffhanger: "" });
+  let props = null;
+  const propsIn = (data.props || data.aderecos) || [];
+  if(propsIn.length){
+    props = propsIn.slice(0, 6).map((pr, i) => ({
+      id: "prop" + (i + 1),
+      name: String(pr.name || pr.nome || ("Objeto " + (i + 1))),
+      role: String(pr.role || pr.funcao || ""),
+      promptEn: objectPhotoPrompt(String(pr.objEn || pr.objetoEn || pr.promptEn || "a plain object")),
+      done: false
+    }));
+  }
+  if(!props) props = generateProps(project);
+  return { characters: characters, scenarios: scenarios, episodes: episodes, props: props };
+}
+
+/* Monta o prompt de vídeo no MESMO formato da receita anti-erro
+   (Initial state / Continuity lock / fala entre aspas), para o
+   lint local continuar valendo sobre as cenas geradas com IA. */
+function buildScenePrompt(scene, characters){
+  const anchors = scene.characterIdxs.map(i => characters[i].name.split(" ")[0] + ": " + characters[i].anchorEn).join(". ");
+  let s = "Vertical 9:16 cinematic video. Camera: " + scene.cameraEn + ". Setting: " + scene.settingEn + ". " +
+    "Characters (use these exact descriptions, same faces and same clothes in every clip): " + anchors + ". " +
+    "Initial state: " + scene.stateEn + " ";
+  if(scene.line){
+    const sp = characters[scene.speakerIdx];
+    const first = sp ? sp.name.split(" ")[0] : "The protagonist";
+    s += first + " " + scene.actionEn + " and says in Brazilian Portuguese: \u201C" + scene.line + "\u201D ";
+  } else {
+    s += "Action: " + scene.actionEn + ". No dialogue in this clip. ";
+  }
+  s += "Continuity lock: in this clip, " + scene.lockEn + " " +
+    "Ambient sound: " + scene.ambientEn + ". No text, no watermark, no burned-in subtitles.";
+  return s;
+}
+async function aiGenerateScenes(project, episodeNumber){
+  const b = project.bible;
+  if(!b) return [];
+  const ep = (b.episodes || []).find(e => e.number === episodeNumber) || {};
+  const charsTxt = b.characters.map((c, i) => i + ") " + c.name + " (" + c.role + ") — âncora EXATA: " + c.anchorEn).join("\n");
+  const scenTxt = b.scenarios.map(s => "- " + s.name + ": " + s.promptEn).join("\n");
+  const prompt = [
+    "Você é um roteirista de novelinhas verticais. Escreva os clipes do EPISÓDIO " + episodeNumber + " da história \"" + project.title + "\".",
+    "Resumo do episódio: " + (ep.synopsis || project.premise),
+    "Gancho do fim do episódio (o último clipe precisa preparar este gancho): " + (ep.cliffhanger || ""),
+    "Personagens (use os nomes exatamente assim):\n" + charsTxt,
+    "Cenários disponíveis:\n" + scenTxt,
+    "RECEITA ANTI-ERRO (obrigatória, é o que evita os erros de geração de vídeo):",
+    "- Gere de 5 a 6 clipes. Cada clipe tem UMA única ação principal e NO MÁXIMO UMA fala curta (até 12 palavras, em português).",
+    "- Se um momento da história tiver 2 ações ou 2 falas, divida em dois clipes: label com a mesma numeração e letras A e B (ex.: 2A e 2B).",
+    "- stateEn: o estado inicial explícito do clipe EM INGLÊS (quem já está onde, segurando o quê, usando o quê) — nada pode 'aparecer' no meio do clipe.",
+    "- lockEn: trava NEGATIVA de continuidade EM INGLÊS, dizendo o que NUNCA acontece neste clipe (ex.: 'he never puts on the headphones; the key never leaves her hand').",
+    "- cameraEn, settingEn, actionEn e ambientEn em INGLÊS. line em PORTUGUÊS (ou \"\" se o clipe não tiver fala).",
+    "- photoPromptEn: prompt de FOTO (primeiro frame) do clipe, em inglês, vertical 9:16, incluindo o cenário e os personagens com as âncoras.",
+    "Responda SOMENTE com JSON válido, sem markdown, neste formato exato:",
+    '{"scenes":[{"label":"1A","heading":"título curto do momento","scenario":"nome do cenário","characters":["Nome do personagem"],"speaker":"Nome de quem fala (ou \"\")","cameraEn":"...","settingEn":"...","stateEn":"...","actionEn":"...","line":"fala curta ou \"\"","lockEn":"...","ambientEn":"...","photoPromptEn":"..."}]}'
+  ].join("\n");
+  const data = await geminiJson(prompt, { temperature: 0.85 });
+  const scenesIn = (data && (data.scenes || data.cenas)) || [];
+  if(!scenesIn.length) throw aiError("A IA não devolveu as cenas do episódio. Tente gerar de novo.");
+  const findChar = (name) => {
+    if(!name) return -1;
+    const n = String(name).trim().toLowerCase();
+    let idx = b.characters.findIndex(c => c.name.toLowerCase() === n);
+    if(idx < 0) idx = b.characters.findIndex(c => c.name.split(" ")[0].toLowerCase() === n.split(" ")[0]);
+    return idx;
+  };
+  const scenes = scenesIn.slice(0, 8).map((s, i) => {
+    let idxs = (Array.isArray(s.characters) ? s.characters : []).map(findChar).filter(x => x >= 0);
+    if(!idxs.length) idxs = [0];
+    idxs = idxs.filter((v, j) => idxs.indexOf(v) === j).slice(0, 3);
+    let speakerIdx = findChar(s.speaker);
+    if(speakerIdx < 0 || idxs.indexOf(speakerIdx) < 0) speakerIdx = idxs[0];
+    const scenMatch = b.scenarios.find(x => x.name === s.scenario) || b.scenarios[(episodeNumber - 1) % b.scenarios.length];
+    const settingEn = String(s.settingEn || "").trim() || scenMatch.promptEn.replace("Vertical 9:16 cinematic photorealistic image of ", "").replace(", no text, no watermark.", "");
+    const scene = {
+      id: "ep" + episodeNumber + "-" + String(s.label || (i + 1)),
+      episode: episodeNumber,
+      label: String(s.label || (i + 1)),
+      heading: String(s.heading || ("Cena " + (i + 1))),
+      characterIdxs: idxs,
+      characterNames: idxs.map(x => b.characters[x].name),
+      scenarioName: scenMatch.name,
+      speakerIdx: speakerIdx,
+      cameraEn: String(s.cameraEn || "slow cinematic push-in"),
+      settingEn: settingEn,
+      stateEn: String(s.stateEn || "the characters are already in position, standing still, nothing in motion yet."),
+      actionEn: String(s.actionEn || "performs one single slow, clear action"),
+      actionPt: "Ação única do clipe: ver prompt (cena gerada com IA).",
+      line: String(s.line || "").trim(),
+      lockEn: String(s.lockEn || "nobody changes clothes, no object changes hands and nothing new appears in this clip."),
+      ambientEn: String(s.ambientEn || "quiet ambient sound"),
+      photoPromptEn: String(s.photoPromptEn || ""),
+      subtitle: ""
+    };
+    if(!scene.photoPromptEn){
+      scene.photoPromptEn = "Vertical 9:16 cinematic photorealistic still photo, the first frame of the scene. Setting: " + scene.settingEn + ". Characters: " +
+        idxs.map(x => b.characters[x].name.split(" ")[0] + ": " + b.characters[x].anchorEn).join(". ") + ". No text, no watermark.";
+    }
+    scene.prompt = buildScenePrompt(scene, b.characters);
+    return scene;
+  });
+  return scenes;
+}
+
+async function aiFixScenePrompt(scene, issues, project){
+  const prompt = [
+    "Você é um revisor de prompts de vídeo (Google Flow / Veo) especializado na receita anti-erro de novelinhas.",
+    "Reescreva o prompt abaixo corrigindo TODOS os problemas apontados, mantendo a mesma história, os mesmos personagens e o mesmo formato (Vertical 9:16, 'Initial state:', 'Continuity lock:', fala entre aspas \u201C \u201D em português).",
+    "Regras: 1 ação principal por clipe; no máximo 1 fala curta (até 12 palavras); estado inicial explícito e sem contradição com a ação; trava negativa de continuidade presente.",
+    "Problemas apontados pelo lint:",
+    issues.map(i => "- " + i.msg).join("\n"),
+    "Prompt atual:\n" + scene.prompt,
+    "Responda SOMENTE com JSON válido, sem markdown, neste formato: {\"prompt\":\"o prompt completo corrigido\"}"
+  ].join("\n");
+  const data = await geminiJson(prompt, { temperature: 0.4 });
+  if(data && typeof data.prompt === "string" && data.prompt.length > 40) return data.prompt;
+  throw aiError("A IA não devolveu o prompt corrigido. Tente de novo.");
+}
+
+async function aiGenerateCaption(project){
+  const prompt = [
+    "Você é um social media brasileiro especialista em novelinhas virais. Escreva o texto de postagem do episódio 1 da história abaixo.",
+    "Título da história: " + project.title,
+    "Gênero: " + project.genre,
+    "Premissa: " + project.premise,
+    "Crie: um título chamativo (com gancho, sem spoiler do final), uma descrição curta e envolvente (2 a 4 frases, convidando a assistir e a seguir para o próximo episódio) e exatamente 5 hashtags relevantes (começando com #).",
+    "Responda SOMENTE com JSON válido, sem markdown, neste formato: {\"title\":\"...\",\"description\":\"...\",\"hashtags\":[\"#...\",\"#...\",\"#...\",\"#...\",\"#...\"]}"
+  ].join("\n");
+  const data = await geminiJson(prompt, { temperature: 0.9 });
+  const fallback = generateCaption(project);
+  const tagsIn = Array.isArray(data && data.hashtags) ? data.hashtags : [];
+  const hashtags = tagsIn.map(t => { const s = String(t).trim(); return s.startsWith("#") ? s : "#" + s.replace(/\s+/g, ""); }).filter(Boolean).slice(0, 5);
+  while(hashtags.length < 5) hashtags.push(fallback.hashtags[hashtags.length] || "#Novelinha");
+  return {
+    title: String((data && data.title) || fallback.title),
+    description: String((data && data.description) || fallback.description),
+    hashtags: hashtags
+  };
+}
+
+/* Prompts de capa nos 3 formatos (locais, a partir da bíblia). */
+function generateCoverPrompts(project){
+  const b = project.bible;
+  const hero = (b && b.characters && b.characters.length) ? b.characters[0] : null;
+  const anchor = hero ? hero.anchorEn : "a Brazilian adult protagonist with a dramatic expression";
+  const base = "cinematic photorealistic cover art for a Brazilian drama web series, main character: " + anchor +
+    ", dramatic shocked expression, strong contrast, vibrant colors, clean empty space at the top for the title text, no text, no watermark, no logos.";
+  return [
+    { format: "9:16 (vertical — Reels/TikTok)", promptEn: "Vertical 9:16 " + base },
+    { format: "16:9 (horizontal — YouTube)", promptEn: "Horizontal 16:9 " + base },
+    { format: "1:1 (quadrada — feed)", promptEn: "Square 1:1 " + base }
+  ];
+}
 function ensureAutomation(p){
   if(!p) return false;
   if(!p.automation){ p.automation = { videoModel: "quality", queue: [] }; return true; }
@@ -585,14 +957,13 @@ function automationEstimate(p){
   return { clips: clips, perClip: model.credits, total: clips * model.credits, modelLabel: model.label };
 }
 /* TODO(automação-api): ponto único de integração com a API oficial de
-   vídeo (Google AI Studio / Veo). NÃO implementar a chamada aqui:
-   site estático não deve chamar a API direto do navegador com a chave
-   do usuário. Na etapa de publicação, esta função será substituída por
-   uma chamada à função serverless do próprio projeto (Vercel
-   Functions), que lê a chave da variável de ambiente e chama a API
-   oficial no servidor. Nenhum endpoint é chamado nesta versão. */
+   VÍDEO (Google AI Studio / Veo). Na v3, a IA de TEXTO (Gemini) já é
+   chamada direto do navegador com a chave do usuário (ver
+   geminiGenerate acima). A geração de vídeo via API é uma evolução
+   futura separada (cobrança própria, por geração). Por enquanto, o
+   vídeo segue na fila manual assistida abaixo. */
 function callVeoApiTODO(queueItem){
-  return { ok: false, todo: true, message: "Chamada automática via API será habilitada na etapa de publicação (função serverless). Nesta versão, use a fila manual: copie o prompt, gere no Flow e marque como gerado." };
+  return { ok: false, todo: true, message: "A geração de vídeo via API (Veo) é uma evolução futura. A IA de texto já funciona nas outras abas com a sua chave. Para o vídeo, use a fila manual: copie o prompt, gere no Flow e marque como gerado." };
 }
 
 /* ============================================================
@@ -706,7 +1077,11 @@ function lintScene(scene){
   lines.forEach(l => { if(wordCount(l) > 12) issues.push({ type:"fala_longa", msg:"Fala com " + wordCount(l) + " palavras (máx. ~12 para 8s): \u201C" + l.slice(0,60) + "…\u201D" }); });
   if(/(e depois|em seguida|logo depois|and then|then (he|she) )/i.test(prompt) && /(e depois|em seguida)/i.test(scene.actionPt + " " + prompt.split("Initial state:")[0]))
     issues.push({ type:"sequencia_acoes", msg:"Sequência de ações detectada no mesmo clipe (duas ações viram erro de continuidade)." });
-  if(/coloca o fone|puts on the headphones|putting on/i.test(prompt) && /já (está|esta) com o fone|already wearing (the )?headphones/i.test(prompt))
+  /* A ação proibida é procurada só FORA da trava de continuidade:
+     a trava justamente diz "nunca coloca o fone" — isso é a correção,
+     não a contradição. */
+  const beforeLock = prompt.split("Continuity lock:")[0];
+  if(/coloca o fone|puts on the headphones|putting on/i.test(beforeLock) && /já (está|esta) com o fone|already wearing (the )?headphones/i.test(prompt))
     issues.push({ type:"adereco", msg:"Contradição de adereço: o estado inicial diz que o personagem já está com o fone, mas a ação manda colocar o fone." });
   if(!/Continuity lock:/.test(prompt)) issues.push({ type:"sem_trava", msg:"Prompt sem trava negativa de continuidade." });
   if(!/Initial state:/.test(prompt)) issues.push({ type:"sem_estado", msg:"Prompt sem estado inicial explícito." });
@@ -805,7 +1180,7 @@ function projectToMarkdown(p){
   }
   if(p.scenes && p.scenes.length){
     md += "## Cenas e prompts\n\n";
-    p.scenes.forEach(s => { md += "### Episódio " + s.episode + " · Cena " + s.label + " — " + s.heading + "\n\n**Fala:** " + s.line + "\n\n**Prompt (Google Flow):**\n\n" + s.prompt + "\n\n"; });
+    p.scenes.forEach(s => { md += "### Episódio " + s.episode + " · Cena " + s.label + " — " + s.heading + "\n\n**Fala:** " + s.line + "\n\n**Prompt (Google Flow):**\n\n" + s.prompt + "\n\n" + (s.photoPromptEn ? "**Prompt de foto (primeiro frame):**\n\n" + s.photoPromptEn + "\n\n" : ""); });
   }
   if(p.automation && p.automation.queue && p.automation.queue.length){
     const model = AUTO_MODELS[p.automation.videoModel] || AUTO_MODELS.quality;
@@ -817,6 +1192,10 @@ function projectToMarkdown(p){
   }
   if(p.caption){
     md += "## Postagem\n\n**Título:** " + p.caption.title + "\n\n" + p.caption.description + "\n\n" + p.caption.hashtags.join(" ") + "\n";
+  }
+  if(p.covers && p.covers.length){
+    md += "\n## Prompts de capa\n\n";
+    p.covers.forEach(cv => { md += "### Capa " + cv.format + "\n" + cv.promptEn + "\n\n"; });
   }
   return md;
 }
@@ -939,13 +1318,13 @@ function renderAutomation(){
   const est = automationEstimate(p);
   const queue = p.automation.queue || [];
   const doneCount = queue.filter(q => q.status === "gerado").length;
-  let html = '<div class="note"><b>Segurança da chave:</b> a chave abaixo fica salva <b>somente no localStorage deste navegador</b>, separada dos projetos — ela <b>não</b> entra no Backup (JSON) nem no .md. <b>Nunca</b> cole esta chave em código que vai para o GitHub. Na publicação com automação de verdade, o certo é guardar a chave como <b>variável de ambiente</b> na Vercel e chamar a API por uma <b>função serverless</b> (o desenho está no README).</div>';
-  html += '<label>Sua chave de API do Google AI Studio (Gemini) — opcional, só neste navegador</label>' +
+  let html = '<div class="note"><b>Segurança da chave:</b> a chave abaixo é a <b>mesma</b> das Configurações da IA e fica salva <b>somente no localStorage deste navegador</b>, separada dos projetos — ela <b>não</b> entra no Backup (JSON) nem no .md. <b>Nunca</b> cole esta chave em código que vai para o GitHub.</div>';
+  html += '<label>Sua chave de API do Google AI Studio (Gemini) — só neste navegador</label>' +
     '<div class="row"><input type="password" id="inApiKey" placeholder="Cole a chave aqui (ela não sai deste navegador)" value="' + esc(key) + '" autocomplete="off" style="flex:1;min-width:220px">' +
     '<button class="sec small" id="btnSaveKey">Salvar chave neste navegador</button>' +
     (key ? '<button class="danger small" id="btnClearKey">Remover chave</button>' : "") + "</div>";
   if(key){
-    html += '<div class="note" style="margin-top:12px"><b>Chave detectada.</b> A chamada automática via API será habilitada na <b>etapa de publicação</b>, com função serverless (Vercel Functions) — <b>nesta versão portátil nenhuma chamada de API é feita</b> e nenhum crédito é gasto. Por enquanto, use a fila manual assistida abaixo.</div>';
+    html += '<div class="note" style="margin-top:12px"><b>Chave detectada — IA de texto ativa.</b> Premissas, bíblia, cenas, correção com IA e textos de postagem já são gerados com esta chave, direto do navegador. A geração de <b>vídeo</b> continua na fila manual assistida abaixo (a API de vídeo é separada e fica como evolução futura).</div>';
   }
   html += '<div class="grid2" style="margin-top:4px"><div><label>Modelo de vídeo (para a fila e a estimativa)</label>' +
     '<select id="selAutoModel">' +
@@ -970,10 +1349,10 @@ function renderAutomation(){
   $("btnSaveKey").addEventListener("click", ()=>{
     saveApiKey($("inApiKey").value.trim());
     toast(getApiKey() ? "Chave salva só neste navegador." : "Chave removida.");
-    renderAutomation();
+    renderAutomation(); renderAIStatus();
   });
   const clearBtn = $("btnClearKey");
-  if(clearBtn) clearBtn.addEventListener("click", ()=>{ clearApiKey(); toast("Chave removida deste navegador."); renderAutomation(); });
+  if(clearBtn) clearBtn.addEventListener("click", ()=>{ clearApiKey(); toast("Chave removida deste navegador."); renderAutomation(); renderAIStatus(); });
   $("selAutoModel").addEventListener("change", e =>{
     const pr = currentProject(); pr.automation.videoModel = e.target.value; saveState(); renderAutomation();
   });
@@ -994,24 +1373,47 @@ function renderAutomation(){
 function renderScenes(){
   const p = currentProject(); const out = $("sceneOut");
   if(!p || !p.scenes || !p.scenes.length){ out.innerHTML = '<p class="muted">Nenhuma cena gerada ainda. Gere a bíblia primeiro (aba Roteiro) e depois as cenas do episódio.</p>'; return; }
-  out.innerHTML = p.scenes.map((s, idx) =>
-    '<div class="scene"><div class="row" style="justify-content:space-between"><h4>Episódio ' + s.episode + " · Cena " + esc(s.label) + " — " + esc(s.heading) + "</h4>" +
-    '<button class="sec small" data-copy="' + idx + '">Copiar prompt</button></div>' +
-    '<div class="muted" style="margin-bottom:6px">Fala única do clipe: \u201C' + esc(s.line) + "\u201D</div>" +
-    '<div class="prompt">' + esc(s.prompt) + "</div></div>"
-  ).join("");
+  out.innerHTML = p.scenes.map((s, idx) => {
+    const names = (s.characterNames && s.characterNames.length) ? s.characterNames : (s.characterIdxs || []).map(ci => (p.bible && p.bible.characters[ci]) ? p.bible.characters[ci].name : "");
+    let html = '<div class="scene"><div class="row" style="justify-content:space-between"><h4>Episódio ' + s.episode + " · Cena " + esc(s.label) + " — " + esc(s.heading) + "</h4>" +
+    '<button class="sec small" data-copy="' + idx + '">Copiar prompt de vídeo</button></div>';
+    if(names.filter(Boolean).length || s.scenarioName) html += '<div class="muted" style="margin-bottom:6px">' + (names.filter(Boolean).length ? "Personagens: " + esc(names.filter(Boolean).join(", ")) : "") + (s.scenarioName ? " · Cenário: " + esc(s.scenarioName) : "") + "</div>";
+    html += '<div class="muted" style="margin-bottom:6px">Fala única do clipe: ' + (s.line ? "\u201C" + esc(s.line) + "\u201D" : "(sem fala neste clipe)") + "</div>" +
+    '<div class="prompt">' + esc(s.prompt) + "</div>";
+    if(s.photoPromptEn) html += '<div class="muted" style="margin-top:8px">Prompt de foto (primeiro frame):</div><div class="prompt" style="margin-top:4px">' + esc(s.photoPromptEn) + '</div><div class="row" style="margin-top:8px"><button class="sec small" data-copy-photo="' + idx + '">Copiar prompt de foto</button></div>';
+    html += "</div>";
+    return html;
+  }).join("");
   out.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", ()=>{
     const s = currentProject().scenes[Number(btn.getAttribute("data-copy"))];
     copyText(s.prompt, btn);
   }));
+  out.querySelectorAll("[data-copy-photo]").forEach(btn => btn.addEventListener("click", ()=>{
+    const s = currentProject().scenes[Number(btn.getAttribute("data-copy-photo"))];
+    copyText(s.photoPromptEn || "", btn);
+  }));
 }
 function renderCaption(){
   const p = currentProject(); const out = $("captionOut");
-  if(!p || !p.caption){ out.innerHTML = '<p class="muted">Ainda não gerado.</p>'; return; }
-  out.innerHTML = "<h3>" + esc(p.caption.title) + "</h3><p>" + esc(p.caption.description) + "</p><p>" +
-    p.caption.hashtags.map(h => '<span class="badge score">' + esc(h) + "</span>").join(" ") + "</p>" +
-    '<button class="sec small" id="btnCopyCaption">Copiar texto da postagem</button>';
-  $("btnCopyCaption").addEventListener("click", e => copyText(p.caption.title + "\n\n" + p.caption.description + "\n\n" + p.caption.hashtags.join(" "), e.target));
+  if(!p || (!p.caption && !(p.covers && p.covers.length))){ out.innerHTML = '<p class="muted">Ainda não gerado.</p>'; return; }
+  let html = "";
+  if(p.caption){
+    html += "<h3>" + esc(p.caption.title) + "</h3><p>" + esc(p.caption.description) + "</p><p>" +
+      p.caption.hashtags.map(h => '<span class="badge score">' + esc(h) + "</span>").join(" ") + "</p>" +
+      '<button class="sec small" id="btnCopyCaption">Copiar texto da postagem</button>';
+  }
+  if(p.covers && p.covers.length){
+    html += "<h3>Prompts de capa (imagem)</h3>" + p.covers.map((cv, i) =>
+      '<div class="scene"><h4>Capa ' + esc(cv.format) + '</h4><div class="prompt">' + esc(cv.promptEn) + "</div>" +
+      '<div class="row" style="margin-top:8px"><button class="sec small" data-copy-cover="' + i + '">Copiar prompt da capa</button></div></div>'
+    ).join("");
+  }
+  out.innerHTML = html;
+  const cc = $("btnCopyCaption");
+  if(cc) cc.addEventListener("click", e => copyText(p.caption.title + "\n\n" + p.caption.description + "\n\n" + p.caption.hashtags.join(" "), e.target));
+  out.querySelectorAll("[data-copy-cover]").forEach(btn => btn.addEventListener("click", ()=>{
+    copyText(currentProject().covers[Number(btn.getAttribute("data-copy-cover"))].promptEn, btn);
+  }));
 }
 function renderCost(){
   const p = currentProject(); const out = $("costOut");
@@ -1029,13 +1431,22 @@ function renderCost(){
 }
 
 /* ---------- ações ---------- */
-$("btnPremises").addEventListener("click", ()=>{
+$("btnPremises").addEventListener("click", async ()=>{
   const genre = $("inGenre").value, theme = $("inTheme").value;
-  const list = generatePremises(genre, theme);
+  const btn = $("btnPremises");
+  let list = null, note = "";
+  if(hasGeminiKey()){
+    try{ list = await withBusy(btn, "Gerando com IA…", ()=> aiGeneratePremises(genre, theme)); }
+    catch(e){ note = "A IA não respondeu agora (" + e.message + ") Mostrei os modelos locais como reserva — nada foi perdido."; }
+  } else {
+    note = "Sem chave de IA conectada: estas premissas vieram dos modelos locais (reserva). Para gerar com IA de verdade, conecte a sua chave gratuita nas Configurações da IA.";
+  }
+  if(!list) list = generatePremises(genre, theme);
   window._lastPremises = list;
-  $("premiseList").innerHTML = list.map((pr, i) =>
+  $("premiseList").innerHTML = (note ? '<div class="note">' + esc(note) + "</div>" : "") + list.map((pr, i) =>
     '<div class="scene"><div class="row" style="justify-content:space-between"><h4>' + esc(pr.title) + '</h4><span class="badge score">' + pr.viralScore + '% de chance de viralizar</span></div>' +
     "<div>" + esc(pr.premise) + '</div><div class="muted" style="margin-top:6px">Gancho: ' + esc(pr.hook) + "</div>" +
+    (pr.scoreReason ? '<div class="muted" style="margin-top:4px">Por que esse score: ' + esc(pr.scoreReason) + "</div>" : "") +
     '<div class="row" style="margin-top:8px"><button class="sec small" data-use="' + i + '">Usar esta premissa</button></div></div>'
   ).join("");
   $("premiseList").querySelectorAll("[data-use]").forEach(btn => btn.addEventListener("click", ()=>{
@@ -1075,15 +1486,29 @@ $("btnDelete").addEventListener("click", ()=>{
   currentId = state.projects.length ? state.projects[0].id : null;
   saveState(); renderAll();
 });
-$("btnBible").addEventListener("click", ()=>{
+$("btnBible").addEventListener("click", async ()=>{
   const p = currentProject(); if(!p) return;
-  p.bible = generateBible(p); saveState(); renderBible(); toast("Bíblia gerada.");
+  const btn = $("btnBible");
+  let bible = null;
+  if(hasGeminiKey()){
+    try{ bible = await withBusy(btn, "Gerando bíblia com IA…", ()=> aiGenerateBible(p)); }
+    catch(e){ toast("A IA falhou (" + e.message + ") Usei os modelos locais como reserva."); }
+  }
+  if(!bible){ bible = generateBible(p); if(!hasGeminiKey()) toast("Bíblia gerada com os modelos locais (sem chave de IA)."); else toast("Bíblia gerada (reserva local)."); }
+  else toast("Bíblia gerada com IA.");
+  p.bible = bible; saveState(); renderBible(); renderVisuals();
 });
-$("btnScenes").addEventListener("click", ()=>{
+$("btnScenes").addEventListener("click", async ()=>{
   const p = currentProject(); if(!p) return;
   if(!p.bible){ toast("Gere a bíblia primeiro (aba Roteiro)."); return; }
   const ep = Number($("selEpisode").value);
-  const fresh = generateScenes(p, ep);
+  const btn = $("btnScenes");
+  let fresh = null;
+  if(hasGeminiKey()){
+    try{ fresh = await withBusy(btn, "Gerando cenas com IA…", ()=> aiGenerateScenes(p, ep)); }
+    catch(e){ toast("A IA falhou (" + e.message + ") Usei os modelos locais como reserva."); }
+  }
+  if(!fresh){ fresh = generateScenes(p, ep); if(!hasGeminiKey()) toast("Cenas geradas com os modelos locais (sem chave de IA)."); }
   p.scenes = (p.scenes || []).filter(s => s.episode !== ep).concat(fresh);
   p.scenes.sort((a,b)=> a.episode - b.episode || a.id.localeCompare(b.id));
   saveState(); renderScenes(); renderCost(); toast("Cenas do episódio " + ep + " geradas (" + fresh.length + " clipes).");
@@ -1102,9 +1527,18 @@ $("btnLint").addEventListener("click", ()=>{
     "</div>").join("") +
     '<p class="muted">Correções aplicadas e salvas. Rode o lint de novo para conferir.</p>';
 });
-$("btnCaption").addEventListener("click", ()=>{
+$("btnCaption").addEventListener("click", async ()=>{
   const p = currentProject(); if(!p) return;
-  p.caption = generateCaption(p); saveState(); renderCaption(); toast("Texto da postagem gerado.");
+  const btn = $("btnCaption");
+  let caption = null;
+  if(hasGeminiKey()){
+    try{ caption = await withBusy(btn, "Gerando com IA…", ()=> aiGenerateCaption(p)); }
+    catch(e){ toast("A IA falhou (" + e.message + ") Usei os modelos locais como reserva."); }
+  }
+  if(!caption) caption = generateCaption(p);
+  p.caption = caption;
+  p.covers = generateCoverPrompts(p);
+  saveState(); renderCaption(); toast("Texto da postagem e capas gerados.");
 });
 $("btnExportMd").addEventListener("click", ()=>{
   const p = currentProject(); if(!p) return;
@@ -1150,6 +1584,114 @@ $("fileRestore").addEventListener("change", e=>{
 renderGenres();
 if(state.projects.length) currentId = state.projects[0].id;
 renderAll();
+</script>
+<script>
+"use strict";
+/* ============================================================
+   v3 — Configurações da IA, status e correção com IA
+   ============================================================ */
+function renderAIStatus(){
+  const has = hasGeminiKey();
+  const badge = $("aiStatus");
+  if(badge){
+    badge.textContent = has ? ("IA conectada · " + getGeminiModel()) : "IA não conectada";
+    badge.className = "badge " + (has ? "ok" : "warn");
+  }
+  const banner = $("aiBanner");
+  if(banner){
+    if(has){ banner.innerHTML = ""; }
+    else{
+      banner.innerHTML = '<div class="note"><b>Conecte sua chave gratuita do Google AI Studio para gerar com IA.</b> Sem a chave, o app usa os modelos locais simples (reserva). Pegue a chave em <b>aistudio.google.com/apikey</b> (botão "Create API key") e cole nas configurações — ela fica salva só neste navegador.<div class="row" style="margin-top:8px"><button class="small" id="btnBannerSettings">Abrir configurações da IA</button></div></div>';
+      const b = $("btnBannerSettings");
+      if(b) b.addEventListener("click", openSettings);
+    }
+  }
+}
+function openSettings(){
+  const panel = $("panelSettings");
+  if(!panel) return;
+  $("setApiKey").value = getApiKey();
+  const model = getGeminiModel();
+  const sel = $("setModel");
+  const known = ["gemini-2.5-flash", "gemini-2.5-pro"];
+  if(known.indexOf(model) >= 0){ sel.value = model; $("setModelCustom").value = ""; }
+  else { sel.value = "gemini-2.5-flash"; $("setModelCustom").value = model; }
+  panel.style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function settingsStatus(html){
+  const box = $("setKeyStatus");
+  if(box) box.innerHTML = html;
+}
+$("btnSettings").addEventListener("click", openSettings);
+$("btnCloseSettings").addEventListener("click", ()=>{ $("panelSettings").style.display = "none"; });
+$("btnSaveSettings").addEventListener("click", ()=>{
+  saveApiKey($("setApiKey").value.trim());
+  const custom = $("setModelCustom").value.trim();
+  saveGeminiModel(custom || $("setModel").value);
+  renderAIStatus();
+  if(currentProject()) renderAutomation();
+  settingsStatus(hasGeminiKey()
+    ? '<span class="badge ok">Chave salva</span> <span class="muted">Modelo ativo: ' + esc(getGeminiModel()) + '. Agora clique em "Testar conexão".</span>'
+    : '<span class="badge warn">Sem chave</span> <span class="muted">O app vai usar os modelos locais (reserva) até você colar uma chave.</span>');
+  toast(hasGeminiKey() ? "Configurações da IA salvas." : "Chave removida das configurações.");
+});
+$("btnTestKey").addEventListener("click", async ()=>{
+  if(!hasGeminiKey()){ settingsStatus('<span class="badge bad">Sem chave</span> <span class="muted">Cole a sua chave do Google AI Studio e salve antes de testar.</span>'); return; }
+  const btn = $("btnTestKey");
+  settingsStatus('<span class="muted">Testando a conexão com a IA…</span>');
+  try{
+    await withBusy(btn, "Testando…", ()=> testGeminiConnection());
+    settingsStatus('<span class="badge ok">Conexão OK</span> <span class="muted">A IA respondeu com o modelo ' + esc(getGeminiModel()) + '. Pode gerar: premissas, bíblia, cenas, correção e postagem já usam a IA.</span>');
+    toast("Conexão com a IA OK.");
+  }catch(e){
+    settingsStatus('<span class="badge bad">Falhou</span> <span class="muted">' + esc(e.message) + '</span>');
+  }
+});
+$("btnRemoveKey").addEventListener("click", ()=>{
+  clearApiKey();
+  $("setApiKey").value = "";
+  renderAIStatus();
+  if(currentProject()) renderAutomation();
+  settingsStatus('<span class="badge warn">Chave removida</span> <span class="muted">Este navegador não tem mais a chave salva. O app volta aos modelos locais (reserva).</span>');
+  toast("Chave removida deste navegador.");
+});
+$("btnLintAI").addEventListener("click", async ()=>{
+  const p = currentProject(); const out = $("lintOut");
+  if(!p || !p.scenes || !p.scenes.length){ out.innerHTML = '<p class="muted">Nenhuma cena para corrigir.</p>'; return; }
+  if(!hasGeminiKey()){ out.innerHTML = '<p class="muted">Conecte a sua chave nas <b>Configurações da IA</b> para corrigir com IA. Sem a chave, use o botão "Rodar lint em todas as cenas" (correção local).</p>'; return; }
+  const btn = $("btnLintAI");
+  out.innerHTML = '<p class="muted">Corrigindo as cenas com problema usando a IA…</p>';
+  const results = await withBusy(btn, "Corrigindo com IA…", async ()=>{
+    const res = [];
+    for(const scene of p.scenes){
+      const issues = lintScene(scene);
+      if(!issues.length){ res.push({ label: scene.label, ok: true }); continue; }
+      try{
+        scene.prompt = await aiFixScenePrompt(scene, issues, p);
+        res.push({ label: scene.label, ok: false, fixed: true, issues: issues.map(i => i.msg) });
+      }catch(e){
+        res.push({ label: scene.label, ok: false, fixed: false, error: e.message, issues: issues.map(i => i.msg) });
+      }
+    }
+    return res;
+  });
+  saveState(); renderScenes(); renderCost();
+  const fixedCount = results.filter(r => r.fixed).length;
+  const okCount = results.filter(r => r.ok).length;
+  out.innerHTML =
+    '<p><span class="badge ok">' + fixedCount + ' cena(s) reescrita(s) com IA</span> <span class="badge">' + okCount + ' já estavam certas</span></p>' +
+    results.filter(r => !r.ok).map(r =>
+      '<div class="scene"><h4>Cena ' + esc(r.label) + '</h4>' +
+      r.issues.map(m => '<div><span class="badge bad">problema</span> <span class="muted">' + esc(m) + "</span></div>").join("") +
+      (r.fixed
+        ? '<div><span class="badge ok">correção com IA</span> <span class="muted">Prompt reescrito e salvo. Confira na aba Cenas &amp; Prompts.</span></div>'
+        : '<div><span class="badge bad">IA falhou</span> <span class="muted">' + esc(r.error || "") + " O prompt original foi mantido.</span></div>") +
+      "</div>"
+    ).join("") +
+    '<p class="muted">Rode o lint local de novo para conferir o resultado das correções.</p>';
+});
+renderAIStatus();
 </script>
 </body>
 </html>
